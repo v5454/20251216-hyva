@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resurssilähtöinen tarkastelu</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+/* Yhtenäiset tyylit */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    font-size: 14px;
+    line-height: 1.6;
+    color: rgba(0, 0, 0, 0.87);
+    background-color: #fff;
+    margin: 0;
+    padding: 0;
+}
+
+.jp-Notebook, main.jp-Notebook {
+    padding: 10px;
+    margin: 0 auto;
+    max-width: 1100px;
+}
+
+/* Otsikkotyylit */
+h1, .jp-RenderedHTMLCommon h1 {
+    font-size: 2em;
+    font-weight: 500;
+    line-height: 1.25;
+    margin: 0.67em 0;
+    color: rgba(0, 0, 0, 0.87);
+}
+
+h2, .jp-RenderedHTMLCommon h2 {
+    font-size: 1.5em;
+    font-weight: 500;
+    line-height: 1.25;
+    margin: 0.83em 0;
+    color: rgba(0, 0, 0, 0.87);
+}
+
+h3, .jp-RenderedHTMLCommon h3 {
+    font-size: 1.17em;
+    font-weight: 500;
+    line-height: 1.25;
+    margin: 1em 0;
+    color: rgba(0, 0, 0, 0.87);
+}
+
+h4, .jp-RenderedHTMLCommon h4 {
+    font-size: 1em;
+    font-weight: 500;
+    margin: 1.33em 0;
+    color: rgba(0, 0, 0, 0.87);
+}
+
+/* Kappaletyylit */
+p, .jp-RenderedHTMLCommon p {
+    margin: 0 0 1em 0;
+    text-align: left;
+}
+
+/* Listat */
+ul, ol, .jp-RenderedHTMLCommon ul, .jp-RenderedHTMLCommon ol {
+    padding-left: 2em;
+    margin-bottom: 1em;
+}
+
+li, .jp-RenderedHTMLCommon li {
+    margin: 0.25em 0;
+}
+
+/* Solujen marginaalit */
+.jp-Cell, .jp-MarkdownCell, .jp-CodeCell {
+    padding: 5px 8px;
+    margin: 0;
+}
+
+.jp-RenderedHTMLCommon, .jp-RenderedMarkdown {
+    padding-right: 20px;
+}
+
+/* Pre/code tyylit */
+pre, .jp-RenderedText pre, .jp-OutputArea-output pre {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    background-color: #f7f7f7;
+    padding: 10px;
+    border-radius: 3px;
+    margin: 0;
+}
+
+/* Plotly-kaaviot */
+.plotly-chart {
+    width: 100%;
+    min-height: 500px;
+    margin: 10px 0;
+}
+
+/* Taulukot - yhtenäinen tyyli */
+.stats-container {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    max-width: 700px;
+    margin: 20px 0;
+    border: 2px solid #2c3e50;
+}
+
+.stats-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+    background: white;
+}
+
+.stats-table thead {
+    background-color: #2c3e50;
+    color: white;
+}
+
+.stats-table th {
+    font-weight: 600;
+    text-align: left;
+    padding: 14px 16px;
+    border: 1px solid #34495e;
+}
+
+.stats-table td {
+    padding: 12px 16px;
+    color: #2c3e50;
+    border: 1px solid #bdc3c7;
+}
+
+.stats-table td:nth-child(2) {
+    text-align: right;
+    font-weight: 600;
+}
+
+.stats-table tbody tr:nth-child(even) {
+    background-color: #f8f9fa;
+}
+
+.stats-table tbody tr:nth-child(odd) {
+    background-color: #ffffff;
+}
+
+.stats-caption {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c3e50;
+    text-align: left;
+    padding: 12px 16px;
+    background-color: #ecf0f1;
+    border-bottom: 2px solid #2c3e50;
+}
+
+.warning-row {
+    background-color: #ffcccc !important;
+}
+
+/* Raw cell tyyli */
+.jp-RawCell pre {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    margin: 0;
+    padding: 15px;
+    background-color: #f7f7f7;
+    border: 1px solid #e0e0e0;
+    border-radius: 3px;
+}
+</style>
+</head>
+<body>
+<main class="jp-Notebook">
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h1>Resurssilähtöinen tarkastelu</h1>
+<p>Resurssien viisaan kohdentamisen näkökulmasta on hyödyllistä tunnistaa datasta monenlaisia ilmiöitä, joiden perusteella resurssien jakamista voidaan suunnitella tutkittuun tietoon perustuen.</p>
+<p>Tässä <em>resurssilähtöisessä</em> tarkastelussa vastaan datan perusteella seuraaviin teemoihin:</p>
+<ol>
+<li><strong>Turvapalvelun auttamiskäyntien kuvaileva tarkastelu.</strong> Milloin turvapalveluita tarvitaan? Mitkä ovat käyntien yleisimmät syyt? Paljonko aikaa käynneillä kuluu?</li>
+<li><strong>Turvapalvelun vasteaikojen kuvaileva tarkastelu.</strong> Minkä pituisia vasteajat ovat olleet? Onko vasteaikojen pituuksissa eroa eri ajankohtina?</li>
+</ol>
+<h3>Aineisto ja sen käsittely</h3>
+<p>Tässä harjoitustarkastelussa hyödynnän etukäteen toimitettua aineistoa turvapalvelun auttamiskäynneistä (myöhemmin lyhennettynä df1).</p>
+<p>Aineiston tarkastelun ja visualisoinnit olen toteuttanut Pythonilla ns. notebookiksi (Jupyter notebook). Tarkastelussa hyödynnän yleisimpiä data-analyysiin käytettyjä valmiita kirjastoja (pandas, numpy, plotly, scipy jne). Visualisoinnit, laskelmissa tarvittavat funktiot sekä näiden toteutuksen Pythonilla olen rakentanut Claude/Opus 4.5:ttä hyödyntäen. <strong>Käsittelytapa mahdollistaa aineiston suurenkin skaalauksen</strong>.</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h2>1. Turvapalvelun auttamiskäyntien kuvaileva tarkastelu</h2>
+<p>Turvapalvelun resurssien kohdentamisen näkökulmasta on hyödyllistä kuvailla turvapalvelun käyttöä.</p>
+<p>Tarkastelemalla esimerkiksi sitä, milloin palveluita (tarkastelujaksolla) on tarvittu, voidaan tarvittaessa kohdentaa turvapalvelun resursseja täsmällisemmin.</p>
+<h3>Turvapalvelun yhteydenottomäärät aikasegmenteittäin</h3>
+<p>Data-aineistosta (df1) löytyvät turvapalveluun tehdyt yhteydenottoajat. Näiden perustella olen jakanut yhteydenottoajat neljään segmenttiin:</p>
+<ol>
+<li>Aamu ja aamupäivä (yhteydenoton kellonaika välillä 06-12),</li>
+<li>Iltapäivä (12-18),</li>
+<li>Ilta (18-00) ja</li>
+<li>Yö (00-06).</li>
+</ol>
+<p>Tarkastelen aluksi yhteydenottoaikoja segmenteittäin sekä sen jälkeen päivämäärittäin:</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        <pre>  Aamu ja aamupäivä (06-12): 75 kpl (26.0%)
+  Iltapäivä (12-18): 72 kpl (24.9%)
+  Ilta (18-00): 62 kpl (21.5%)
+  Yö (00-06): 80 kpl (27.7%)
+
+  Yhteensä: 289 käyntiä
+</pre>
+<div id="chart_0" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"customdata": [25.951557093425603, 24.91349480968858, 21.453287197231834, 27.68166089965398], "hovertemplate": "<b>%{x}</b><br>Käyntejä: %{y}<br>Osuus: %{customdata:.1f}%<extra></extra>", "marker": {"color": ["#5d6d7e", "#3498db", "#7f8c8d", "#2c3e50"], "line": {"color": "#2c3e50", "width": 1.5}}, "text": ["75<br>(26.0%)", "72<br>(24.9%)", "62<br>(21.5%)", "80<br>(27.7%)"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 12}, "textposition": "outside", "type": "bar", "x": ["Aamu ja aamupäivä (06-12)", "Iltapäivä (12-18)", "Ilta (18-00)", "Yö (00-06)"], "y": [75, 72, 62, 80]}];
+    var layout = {"bargap": 0.3, "font": {"color": "#2c3e50", "family": "Arial"}, "height": 500, "margin": {"b": 80, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "showlegend": false, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Turvapalvelukäyntien yhteydenottoajat segmenteittäin", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Aika"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Käyntien määrä"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_0', traces, layout, config);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <p>Havaitsen, että yleisimmin turvapalveluun on otettu yleisimmin yhteyttä yöaikaan. Iltaisin turvapalveluita on segmenttikohtaisesti tarkasteltuna tarvittu vähiten.</p>
+<h3>Turvapalvelun yhteydenottomäärät ja ajankohdat päivämäärittäin</h3>
+<p>Tarkastelen seuraavaksi esimerkinomaisesti yhteydenttoja päivämäärittäin ja erikseen viikonpäivittäin. Sitä varten lisään lähdedatan päivämääriin (df1) viikonpäivät ja teen tarkastelun niihin perustuen.</p>
+<p>Alla ensin jaottelen jokaisen päivän turvapalvelukäynnit yllä segmentoitujen vuorokaudenaikojen perusteella. Sen alapuolella olevassa taulukossa on viikonpäiväkohtainen tarkatelu.</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        
+<div id="chart_1" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"hovertemplate": "<b>Aamu ja aamupäivä (06-12)</b><br>Käyntejä: %{y}<extra></extra>", "marker": {"color": "#5d6d7e", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Aamu ja aamupäivä (06-12)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [1, 1, 5, 2, 0, 5, 3, 0, 2, 4, 1, 5, 6, 5, 5, 0, 0, 3, 1, 8, 3, 3, 1, 2, 0, 4, 1, 2, 0, 2]}, {"hovertemplate": "<b>Iltapäivä (12-18)</b><br>Käyntejä: %{y}<extra></extra>", "marker": {"color": "#3498db", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Iltapäivä (12-18)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [0, 2, 4, 1, 4, 3, 3, 2, 3, 4, 3, 4, 3, 1, 3, 1, 1, 2, 3, 2, 0, 3, 1, 3, 1, 3, 3, 4, 3, 2]}, {"hovertemplate": "<b>Ilta (18-00)</b><br>Käyntejä: %{y}<extra></extra>", "marker": {"color": "#7f8c8d", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Ilta (18-00)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [6, 1, 0, 2, 2, 3, 3, 4, 5, 5, 1, 2, 4, 0, 1, 3, 0, 3, 2, 2, 1, 1, 0, 0, 2, 1, 3, 1, 2, 2]}, {"hovertemplate": "<b>Yö (00-06)</b><br>Käyntejä: %{y}<extra></extra>", "marker": {"color": "#2c3e50", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Yö (00-06)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [1, 3, 4, 1, 1, 3, 2, 3, 0, 4, 4, 2, 4, 4, 5, 0, 4, 3, 0, 1, 4, 1, 5, 5, 2, 5, 4, 3, 1, 1]}, {"hoverinfo": "skip", "mode": "text", "showlegend": false, "text": ["8", "7", "13", "6", "7", "14", "11", "9", "10", "17", "9", "13", "17", "10", "14", "4", "5", "11", "6", "13", "8", "8", "7", "10", "5", "13", "11", "10", "6", "7"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 10}, "textposition": "top center", "type": "scatter", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [8, 7, 13, 6, 7, 14, 11, 9, 10, 17, 9, 13, 17, 10, 14, 4, 5, 11, 6, 13, 8, 8, 7, 10, 5, 13, 11, 10, 6, 7]}];
+    var layout = {"bargap": 0.15, "barmode": "stack", "font": {"color": "#2c3e50", "family": "Arial"}, "height": 550, "legend": {"bgcolor": "rgba(255,255,255,0.9)", "bordercolor": "#2c3e50", "borderwidth": 1, "orientation": "h", "title": {"font": {"color": "#2c3e50", "size": 12}, "text": "Vuorokaudenaika"}, "x": 0.5, "xanchor": "center", "y": 1.02, "yanchor": "bottom"}, "margin": {"b": 100, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Turvapalvelukäynnit päiväkohtaisesti vuorokaudenajan mukaan", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 9}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Päivämäärä"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Käyntien määrä"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_1', traces, layout, config);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        
+<div id="chart_2" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"customdata": [13.494809688581316, 19.031141868512112, 13.494809688581316, 15.570934256055363, 12.110726643598616, 15.570934256055363, 10.726643598615917], "hovertemplate": "<b>%{x}</b><br>Käyntejä: %{y}<br>Osuus: %{customdata:.1f}%<extra></extra>", "marker": {"color": ["#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#7f8c8d", "#7f8c8d"], "line": {"color": "#2c3e50", "width": 1.5}}, "text": ["39<br>(13.5%)", "55<br>(19.0%)", "39<br>(13.5%)", "45<br>(15.6%)", "35<br>(12.1%)", "45<br>(15.6%)", "31<br>(10.7%)"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 11}, "textposition": "outside", "type": "bar", "x": ["Maanantai", "Tiistai", "Keskiviikko", "Torstai", "Perjantai", "Lauantai", "Sunnuntai"], "y": [39, 55, 39, 45, 35, 45, 31]}];
+    var layout = {"bargap": 0.3, "font": {"color": "#2c3e50", "family": "Arial"}, "height": 500, "margin": {"b": 80, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "showlegend": false, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Turvapalvelukäyntien yhteydenotot viikonpäivittäin", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Viikonpäivä"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Käyntien määrä"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_2', traces, layout, config);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h3>Havaintoja taulukoista</h3>
+<p>Havaitsen, että tarkastelujaksolla yleisin turvapalvelukäyntipäivä oli tiistai, toiseksi yleisimmät päivät olivat torstai ja lauantai. Turvapalvelukäyntien määrien nousu ja lasku vuorottelevat joka toinen päivä.</p>
+<p>Vilkkaimmat päivät tarkastelujaksolla olivat 10.9. ja 13.9. (17 käyntiä), hiljaisin päivä oli 17.9. (4 turvapalvelukäyntiä).</p>
+<h3>Turvapalvelun yhteydenottoajan ja -päivän tilastollinen merkitsevyys</h3>
+<p>Aineiston koko on pieni, joten hypoteesi on, että tilastollista merkitystä viikonpäivän tai vuorokaudenajan vaikutuksesta turvapalvelun yhteydenottomäärään ei löydy.</p>
+<p>Teen kuitenkin harjoitusmielessä tarkastelun:</p>
+<p><strong>Khiin neliö</strong> -testillä testaan yhteydenottojen jakaumaa 1) 4 yllä jaetun aikasegmentin sekä 2) 7 viikonpäivän keseken. Kummassakin tapauksessa testitulos osoittaa, että tilastollista merkitsevyyttä (p < 0.05) ei ole:</p>
+<ul>
+<li>aikasegmenttitarkastelun <strong>p-arvo = 0.4953</strong></li>
+<li>viikonpäivätarkastelun <strong>p-arvo = 0.1738</strong></li>
+</ul>
+<p>Tarkastelun perusteella <em>lähdeaineistossa</em> viikonpäivällä tai vuorokaudenajalla ei ole tilastollisesti merkittävää vaikutusta turvapalvelun yhteydenottojen määrään. Olisi mielenkiintoista selvittää teemaa pidemmälle laajemman datan avulla. Korostuvatko laajemmassa tarkastelussa esimerkiksi tietyt vuorokaudenajat, viikonpäivät, vuodenajat tai kuukaudet? Entä olisiko säätilalla, esimerkiksi liukkaudella, vaikutusta?</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h3>Turvapalvelun käyntisyyt</h3>
+<p>Tarkastelen seuraavaksi turvapalvelun käyntien syitä. Lähdeaineistossa (df1) on listattu turvapalvelun käyntien syitä.</p>
+<p>Alla olevassa kuvaajassa luettelen käyntien syyt käyntimäärien mukaisessa suuruusjärjestyksessä.</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        
+<div id="chart_3" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"customdata": [45.32871972318339, 9.688581314878892, 9.688581314878892, 8.996539792387544, 7.612456747404845, 6.228373702422145, 5.190311418685121, 3.1141868512110724, 1.0380622837370241, 0.6920415224913495, 0.34602076124567477, 0.34602076124567477, 0.34602076124567477, 0.34602076124567477, 0.34602076124567477, 0.34602076124567477, 0.34602076124567477], "hovertemplate": "<b>%{x}</b><br>Käyntejä: %{y}<br>Osuus: %{customdata:.1f}%<extra></extra>", "marker": {"color": ["#3498db", "#e74c3c", "#95a5a6", "#5d6d7e", "#7f8c8d", "#bdc3c7", "#34495e", "#34495e", "#5d6d7e", "#d7191c", "#1a9641", "#7f8c8d", "#fdae61", "#3498db", "#7f8c8d", "#3498db", "#e74c3c"], "line": {"color": "#2c3e50", "width": 1.5}}, "text": ["131<br>(45.3%)", "28<br>(9.7%)", "28<br>(9.7%)", "26<br>(9.0%)", "22<br>(7.6%)", "18<br>(6.2%)", "15<br>(5.2%)", "9<br>(3.1%)", "3<br>(1.0%)", "2<br>(0.7%)", "1<br>(0.3%)", "1<br>(0.3%)", "1<br>(0.3%)", "1<br>(0.3%)", "1<br>(0.3%)", "1<br>(0.3%)", "1<br>(0.3%)"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 11}, "textposition": "outside", "type": "bar", "x": ["Kaatuminen", "Ei puheyhteyttä", "Terveydentilan tarkistaminenn", "Liikkumisapu", "Syy epäselvä", "Kuivitus", "Nostoapu", "Muu avuntarve", "Terveydentilan tarkistaminen", "Putoaminen", "Muu epäselvä", "Ovenavaus", "Raajakipu", "Liikumisapu", "Ovihälytin", "Asentohoito", "Oven avaus"], "y": [131, 28, 28, 26, 22, 18, 15, 9, 3, 2, 1, 1, 1, 1, 1, 1, 1]}];
+    var layout = {"bargap": 0.3, "font": {"color": "#2c3e50", "family": "Arial"}, "height": 550, "margin": {"b": 120, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "showlegend": false, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Turvapalvelukäyntien syyt", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 45, "tickfont": {"color": "#2c3e50", "size": 10}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Käynnin syy"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Käyntien määrä"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_3', traces, layout, config);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <p>Havaisen, että kaatumiset ovat selvästi yleisin syy turvapalvelukäynneille (131 käyntiä, 45,3 % kaikista tarkastelujakson turvapalvelukäynneistä). Seuraavaksi yleisimmät syyt käynneille ovat terveydentilan tarkistaminen sekä tilanne, jossa asiakkaaseen ei olla saatu puheyhteyttä. Voidaanko ajatella erityisesti "Ei puheyhteyttä" -syyllä tehtyjen käyntien olevan erityisen merkittäviä esimerkiksi kiireellisyyssyistä? Laajemmasta aineistosta teemaa olisi mielenkiintoista tarkastella enemmän.</p>
+<h3>Turvapalvelukäyntien määrät, kestot ja syyt taulukossa</h3>
+<p>Resurssien kohdentamisen näkökulmasta voisi olla hyödyllistä selvittää tarkemmin turvapalvelukäynnin syiden ja kestojen suhdetta. Millä syillä tehdyt turvapalvelukäynnit kestävät pisimpään?</p>
+<p>Tarkastelen tätä harjoituksen vuoksi taulukossa. Lisään taulukkoon myös tiedon kullakin syyllä tehdyn turvapalvelukäynnin yleisimmästä ajankohdasta ja viikonpäivästä, vaikka tilastollista merkittävyyttä ei yllä näille löytynyt.</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        <pre>(yli 300 min kestot ja lyöntivirheelliset = ei huomioida)
+
+Käyntejä yhteensä: 289
+Käyntejä joilla kesto laskettu (≤300 min): 285
+</pre>
+<style>
+    .syy-sortable-container {
+        font-family: 'Arial', 'Helvetica', sans-serif;
+        max-width: 100%;
+        overflow-x: auto;
+        margin: 20px 0;
+    }
+    
+    .syy-sortable-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #2c3e50;
+        padding: 12px;
+        background-color: #ecf0f1;
+        border: 2px solid #2c3e50;
+        border-bottom: none;
+    }
+    
+    .syy-sortable-subtitle {
+        font-size: 11px;
+        color: #7f8c8d;
+        padding: 8px 12px;
+        background-color: #f8f9fa;
+        border: 2px solid #2c3e50;
+        border-top: none;
+        border-bottom: none;
+    }
+    
+    #syySortableTable {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 12px;
+        border: 2px solid #2c3e50;
+    }
+    
+    #syySortableTable thead {
+        background-color: #2c3e50;
+        color: white;
+    }
+    
+    #syySortableTable th {
+        padding: 12px 8px;
+        text-align: center;
+        font-weight: 600;
+        font-size: 11px;
+        border: 1px solid #34495e;
+        cursor: pointer;
+        user-select: none;
+    }
+    
+    #syySortableTable th:hover {
+        background-color: #1a5276;
+    }
+    
+    #syySortableTable th::after {
+        content: ' ⇅';
+        opacity: 0.5;
+        font-size: 10px;
+    }
+    
+    #syySortableTable th.asc::after {
+        content: ' ▲';
+        opacity: 1;
+    }
+    
+    #syySortableTable th.desc::after {
+        content: ' ▼';
+        opacity: 1;
+    }
+    
+    #syySortableTable td {
+        padding: 10px 8px;
+        text-align: center;
+        border: 1px solid #bdc3c7;
+        color: #2c3e50;
+    }
+    
+    #syySortableTable tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+    
+    #syySortableTable tbody tr:nth-child(even) {
+        background-color: #f8f9fa;
+    }
+    
+    #syySortableTable tbody tr:hover {
+        background-color: #ebf5fb;
+    }
+    
+    #syySortableTable .yhteensa-row {
+        background-color: #d5dbdb !important;
+        font-weight: bold;
+    }
+    
+    #syySortableTable .yhteensa-row:hover {
+        background-color: #d5dbdb !important;
+    }
+    
+    #syySortableTable .syy-cell {
+        text-align: left;
+        font-weight: 600;
+        padding-left: 12px;
+    }
+</style>
+
+<div class="syy-sortable-container">
+    <div class="syy-sortable-title">Turvapalvelukäyntien syyt - Yhteenveto</div>
+    <div class="syy-sortable-subtitle">Klikkaa otsikkoa järjestääksesi (▲ nouseva, ▼ laskeva). YHTEENSÄ-rivi pysyy aina ylimpänä. Huom: Yli 300 min kestot on poistettu virheellisinä.</div>
+    <table id="syySortableTable">
+        <thead>
+            <tr>
+                <th data-col="syy" data-type="string">Käynnin syy</th>
+                <th data-col="maara" data-type="number">Käyntien määrä<br>(%-osuus)</th>
+                <th data-col="kesto_ka" data-type="number">Kesto,<br> keskiarvo (min)</th>
+                <th data-col="kesto_med" data-type="number">Kesto,<br> mediaani (min)</th>
+                <th data-col="kesto_yhteensa" data-type="number">Käyntien<br>yhteiskesto</th>
+                <th data-col="aika_maara" data-type="number">Yleisin vuorokauden-<br>aika (lukumäärä)</th>
+                <th data-col="paiva_maara" data-type="number">Yleisin viikonpäivä<br>(lukumäärä)</th>
+            </tr>
+        </thead>
+        <tbody id="syyTableBody">
+        </tbody>
+    </table>
+</div>
+
+<script>
+(function() {
+    const syyData = [{"syy": "Kaatuminen", "maara": 131, "osuus": 45.3, "kesto_ka": 34.8, "kesto_med": 28.0, "kesto_yhteensa": 4456.0, "yleisin_aika": "Ilta (18-00)", "aika_maara": 36, "yleisin_paiva": "Tiistai", "paiva_maara": 26}, {"syy": "Ei puheyhteytt\u00e4", "maara": 28, "osuus": 9.7, "kesto_ka": 24.6, "kesto_med": 21.0, "kesto_yhteensa": 689.0, "yleisin_aika": "Iltap\u00e4iv\u00e4 (12-18)", "aika_maara": 9, "yleisin_paiva": "Sunnuntai", "paiva_maara": 6}, {"syy": "Terveydentilan tarkistaminenn", "maara": 28, "osuus": 9.7, "kesto_ka": 39.2, "kesto_med": 35.0, "kesto_yhteensa": 1097.0, "yleisin_aika": "Aamu (06-12)", "aika_maara": 10, "yleisin_paiva": "Tiistai", "paiva_maara": 6}, {"syy": "Liikkumisapu", "maara": 26, "osuus": 9.0, "kesto_ka": 30.2, "kesto_med": 25.0, "kesto_yhteensa": 754.0, "yleisin_aika": "Iltap\u00e4iv\u00e4 (12-18)", "aika_maara": 10, "yleisin_paiva": "Tiistai", "paiva_maara": 9}, {"syy": "Syy ep\u00e4selv\u00e4", "maara": 22, "osuus": 7.6, "kesto_ka": 33.5, "kesto_med": 28.5, "kesto_yhteensa": 738.0, "yleisin_aika": "Aamu (06-12)", "aika_maara": 7, "yleisin_paiva": "Lauantai", "paiva_maara": 5}, {"syy": "Kuivitus", "maara": 18, "osuus": 6.2, "kesto_ka": 38.6, "kesto_med": 38.5, "kesto_yhteensa": 695.0, "yleisin_aika": "Y\u00f6 (00-06)", "aika_maara": 10, "yleisin_paiva": "Keskiviikko", "paiva_maara": 4}, {"syy": "Nostoapu", "maara": 15, "osuus": 5.2, "kesto_ka": 27.6, "kesto_med": 28.0, "kesto_yhteensa": 414.0, "yleisin_aika": "Ilta (18-00)", "aika_maara": 5, "yleisin_paiva": "Perjantai", "paiva_maara": 4}, {"syy": "Muu avuntarve", "maara": 9, "osuus": 3.1, "kesto_ka": 29.2, "kesto_med": 25.0, "kesto_yhteensa": 263.0, "yleisin_aika": "Ilta (18-00)", "aika_maara": 3, "yleisin_paiva": "Maanantai", "paiva_maara": 3}, {"syy": "Terveydentilan tarkistaminen", "maara": 3, "osuus": 1.0, "kesto_ka": 44.3, "kesto_med": 28.0, "kesto_yhteensa": 133.0, "yleisin_aika": "Iltap\u00e4iv\u00e4 (12-18)", "aika_maara": 2, "yleisin_paiva": "Keskiviikko", "paiva_maara": 1}, {"syy": "Putoaminen", "maara": 2, "osuus": 0.7, "kesto_ka": 15.5, "kesto_med": 15.5, "kesto_yhteensa": 31.0, "yleisin_aika": "Aamu (06-12)", "aika_maara": 1, "yleisin_paiva": "Perjantai", "paiva_maara": 1}, {"syy": "Muu ep\u00e4selv\u00e4", "maara": 1, "osuus": 0.3, "kesto_ka": 8.0, "kesto_med": 8.0, "kesto_yhteensa": 8.0, "yleisin_aika": "Iltap\u00e4iv\u00e4 (12-18)", "aika_maara": 1, "yleisin_paiva": "Maanantai", "paiva_maara": 1}, {"syy": "Ovenavaus", "maara": 1, "osuus": 0.3, "kesto_ka": 11.0, "kesto_med": 11.0, "kesto_yhteensa": 11.0, "yleisin_aika": "Aamu (06-12)", "aika_maara": 1, "yleisin_paiva": "Lauantai", "paiva_maara": 1}, {"syy": "Raajakipu", "maara": 1, "osuus": 0.3, "kesto_ka": 42.0, "kesto_med": 42.0, "kesto_yhteensa": 42.0, "yleisin_aika": "Iltap\u00e4iv\u00e4 (12-18)", "aika_maara": 1, "yleisin_paiva": "Perjantai", "paiva_maara": 1}, {"syy": "Liikumisapu", "maara": 1, "osuus": 0.3, "kesto_ka": 28.0, "kesto_med": 28.0, "kesto_yhteensa": 28.0, "yleisin_aika": "Iltap\u00e4iv\u00e4 (12-18)", "aika_maara": 1, "yleisin_paiva": "Maanantai", "paiva_maara": 1}, {"syy": "Ovih\u00e4lytin", "maara": 1, "osuus": 0.3, "kesto_ka": 4.0, "kesto_med": 4.0, "kesto_yhteensa": 4.0, "yleisin_aika": "Aamu (06-12)", "aika_maara": 1, "yleisin_paiva": "Torstai", "paiva_maara": 1}, {"syy": "Asentohoito", "maara": 1, "osuus": 0.3, "kesto_ka": 42.0, "kesto_med": 42.0, "kesto_yhteensa": 42.0, "yleisin_aika": "Aamu (06-12)", "aika_maara": 1, "yleisin_paiva": "Perjantai", "paiva_maara": 1}, {"syy": "Oven avaus", "maara": 1, "osuus": 0.3, "kesto_ka": 4.0, "kesto_med": 4.0, "kesto_yhteensa": 4.0, "yleisin_aika": "Y\u00f6 (00-06)", "aika_maara": 1, "yleisin_paiva": "Lauantai", "paiva_maara": 1}];
+    const yhteensaData = {"syy": "\u2b1b YHTEENS\u00c4", "maara": 289, "osuus": 100.0, "kesto_ka": 33.0, "kesto_med": 28.0, "kesto_yhteensa": 9409.0, "yleisin_aika": "Y\u00f6 (00-06)", "aika_maara": 80, "yleisin_paiva": "Tiistai", "paiva_maara": 55};
+    
+    let currentSort = { col: null, dir: null };
+    
+    // Muunna minuutit tunneiksi ja minuuteiksi
+    function minToHoursMin(min) {
+        if (min <= 0) return '-';
+        const h = Math.floor(min / 60);
+        const m = Math.round(min % 60);
+        return h + 'h ' + m + 'min';
+    }
+    
+    function renderTable(data) {
+        const tbody = document.getElementById('syyTableBody');
+        tbody.innerHTML = '';
+        
+        // YHTEENSÄ-rivi aina ensin
+        const yhteensaRow = createRow(yhteensaData, true);
+        tbody.appendChild(yhteensaRow);
+        
+        // Muut rivit
+        data.forEach(item => {
+            const row = createRow(item, false);
+            tbody.appendChild(row);
+        });
+    }
+    
+    function createRow(item, isYhteensa) {
+        const tr = document.createElement('tr');
+        if (isYhteensa) tr.className = 'yhteensa-row';
+        
+        // Syy
+        const tdSyy = document.createElement('td');
+        tdSyy.className = 'syy-cell';
+        tdSyy.textContent = item.syy;
+        tr.appendChild(tdSyy);
+        
+        // Käyntimäärä
+        const tdMaara = document.createElement('td');
+        tdMaara.textContent = item.maara + ' (' + item.osuus.toFixed(1) + '%)';
+        tr.appendChild(tdMaara);
+        
+        // Kesto ka.
+        const tdKestoKa = document.createElement('td');
+        tdKestoKa.textContent = item.kesto_ka > 0 ? item.kesto_ka.toFixed(1) : '-';
+        tr.appendChild(tdKestoKa);
+        
+        // Kesto med.
+        const tdKestoMed = document.createElement('td');
+        tdKestoMed.textContent = item.kesto_med > 0 ? item.kesto_med.toFixed(1) : '-';
+        tr.appendChild(tdKestoMed);
+        
+        // Käyntien yhteiskesto
+        const tdKestoYht = document.createElement('td');
+        tdKestoYht.textContent = minToHoursMin(item.kesto_yhteensa);
+        tr.appendChild(tdKestoYht);
+        
+        // Yleisin aika
+        const tdAika = document.createElement('td');
+        tdAika.textContent = item.yleisin_aika !== '-' ? item.yleisin_aika + ' [' + item.aika_maara + ']' : '-';
+        tr.appendChild(tdAika);
+        
+        // Yleisin päivä
+        const tdPaiva = document.createElement('td');
+        tdPaiva.textContent = item.yleisin_paiva !== '-' ? item.yleisin_paiva + ' [' + item.paiva_maara + ']' : '-';
+        tr.appendChild(tdPaiva);
+        
+        return tr;
+    }
+    
+    function sortData(data, col, dir, type) {
+        return [...data].sort((a, b) => {
+            let aVal = a[col];
+            let bVal = b[col];
+            
+            if (type === 'number') {
+                aVal = parseFloat(aVal) || 0;
+                bVal = parseFloat(bVal) || 0;
+            } else {
+                aVal = String(aVal).toLowerCase();
+                bVal = String(bVal).toLowerCase();
+            }
+            
+            if (dir === 'asc') {
+                return aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
+            } else {
+                return aVal < bVal ? 1 : aVal > bVal ? -1 : 0;
+            }
+        });
+    }
+    
+    function handleHeaderClick(e) {
+        const th = e.target.closest('th');
+        if (!th) return;
+        
+        const col = th.dataset.col;
+        const type = th.dataset.type;
+        
+        let dir = 'asc';
+        if (currentSort.col === col && currentSort.dir === 'asc') {
+            dir = 'desc';
+        }
+        
+        currentSort = { col, dir };
+        
+        document.querySelectorAll('#syySortableTable th').forEach(header => {
+            header.classList.remove('asc', 'desc');
+        });
+        th.classList.add(dir);
+        
+        const sortedData = sortData(syyData, col, dir, type);
+        renderTable(sortedData);
+    }
+    
+    document.querySelectorAll('#syySortableTable th').forEach(th => {
+        th.addEventListener('click', handleHeaderClick);
+    });
+    
+    renderTable(syyData);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h3>Huomioita taulukosta</h3>
+<ul>
+<li>Keskiarvojen ja mediaanien laskemisesta on poistettu selvästi virheelliseltä vaikuttanut äärihavainto (erään kaatumiskäynnin kestoksi raportoitu yli 1000 min), mutta muut pitkätkin havainnot on tässä harjoituksessa säilytetty. Poikkeavat havainnot on tärkeää huomata ja ratkaista niiden sisällyttäminen aineistoon tarvittaessa tapauskohtaisesti, nyt mukana on esim pisimpänä 299 minuutin mittainen yksittäishavainto.</li>
+<li>Havaitsen, että kaatumiskäynnit työllistävät turvapalvelua runsaasti ja ovat myös kestoltaan melko pitkiä (esim tarkastelujaksolla yli 45 % käynneistä, kestojen mediaani 28 min, käyntien yhteiskesto yli 74 h). Tämä on hyvä huomioida resursseja tarkasteltaessa. Voitaisiinko kaatumistapausten ennaltaehkäisyyn vaikuttaa enemmän?</li>
+</ul>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h2>2. Turvapalvelun vasteaikojen tarkastelua</h2>
+<p>Yllä tarkastelin turvapalvelun käyntimääriä vuorokaudenajankohdittain, päivämäärittäin ja viikonpäivittäin. Seuraavassa tarkastelen ajankohtatietoja suhteessa turvapalvelun vasteaikoihin. Miten vasteaikojen pituudet vaihtelevat eri aikoina?</p>
+<p>Vasteajalla aineistossa tarkoitetaan aikaa, joka on kulunut hälytyksen tekemisen ja auttajan saapumisen välillä. Kattavampaa vasteaikatarkastelua olisi mielenkiintoista tehdä paitsi laajemmalla aineistolla, myös datalla, joka tavalla tai toisella sisältää sijainti- tai paikkadataa. On oletettavaa että vasteaikojen pituuksiin vaikuttaa merkittävästi hälytyksen tekijän ja auttajan sijainti, mutta tällä aineistolla näiden vaikutusta ei voida tarkastella.</p>
+<h3>Vasteajat vuorokaudenajoittain, viikonpäivittäin ja päivämääräkohtaisesti</h3>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        <pre>
+VASTEAIKOJEN KESKIARVOT
+  Aamu ja aamupäivä (06-12): 36.3 min
+  Iltapäivä (12-18): 34.5 min
+  Ilta (18-00): 30.1 min
+  Yö (00-06): 29.3 min
+</pre>
+<div id="chart_4" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"hovertemplate": "<b>%{x}</b><br>Keskiarvo: %{y:.1f} min<extra></extra>", "marker": {"color": ["#5d6d7e", "#3498db", "#7f8c8d", "#2c3e50"], "line": {"color": "#2c3e50", "width": 1.5}}, "text": ["36.3 min", "34.5 min", "30.1 min", "29.3 min"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 11}, "textposition": "outside", "type": "bar", "x": ["Aamu ja aamupäivä (06-12)", "Iltapäivä (12-18)", "Ilta (18-00)", "Yö (00-06)"], "y": [36.3, 34.5, 30.1, 29.3]}];
+    var layout = {"bargap": 0.3, "font": {"color": "#2c3e50", "family": "Arial"}, "height": 500, "margin": {"b": 100, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "showlegend": false, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Vasteaikojen keskiarvot vuorokaudenajan mukaan", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 10}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Vuorokaudenaika"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Vasteaika (min)"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_4', traces, layout, config);
+})();
+</script>
+<pre>  Maanantai: 29.3 min
+  Tiistai: 35.0 min
+  Keskiviikko: 34.8 min
+  Torstai: 29.9 min
+  Perjantai: 32.6 min
+  Lauantai: 37.8 min
+  Sunnuntai: 25.8 min
+</pre>
+<div id="chart_5" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"hovertemplate": "<b>%{x}</b><br>Keskiarvo: %{y:.1f} min<extra></extra>", "marker": {"color": ["#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#7f8c8d", "#7f8c8d"], "line": {"color": "#2c3e50", "width": 1.5}}, "text": ["29.3", "35.0", "34.8", "29.9", "32.6", "37.8", "25.8"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 11}, "textposition": "outside", "type": "bar", "x": ["Maanantai", "Tiistai", "Keskiviikko", "Torstai", "Perjantai", "Lauantai", "Sunnuntai"], "y": [29.3, 35, 34.8, 29.9, 32.6, 37.8, 25.8]}];
+    var layout = {"bargap": 0.3, "font": {"color": "#2c3e50", "family": "Arial"}, "height": 500, "margin": {"b": 80, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "showlegend": false, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Vasteaikojen keskiarvot viikonpäivän mukaan", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 10}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Viikonpäivä"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Vasteaika (min)"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_5', traces, layout, config);
+})();
+</script>
+
+<div id="chart_6" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"hovertemplate": "<b>Aamu ja aamupäivä (06-12)</b><br>Keskiarvo: %{y:.1f} min<extra></extra>", "marker": {"color": "#5d6d7e", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Aamu ja aamupäivä (06-12)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [21.0, 28.0, 33.0, 17.0, 0.0, 26.8, 22.666666666666668, 0.0, 100.0, 25.25, 25.0, 28.2, 43.166666666666664, 58.0, 29.8, 0.0, 0.0, 17.0, 22.0, 54.0, 33.666666666666664, 34.666666666666664, 20.0, 42.5, 0.0, 24.5, 45.0, 53.5, 0.0, 20.0]}, {"hovertemplate": "<b>Iltapäivä (12-18)</b><br>Keskiarvo: %{y:.1f} min<extra></extra>", "marker": {"color": "#3498db", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Iltapäivä (12-18)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [0.0, 22.5, 56.75, 19.0, 42.5, 48.666666666666664, 30.0, 28.5, 31.666666666666668, 57.5, 20.0, 59.75, 28.0, 36.0, 23.666666666666668, 17.0, 20.0, 21.0, 30.333333333333332, 59.0, 0.0, 21.333333333333332, 17.0, 18.666666666666668, 54.0, 35.0, 26.666666666666668, 33.0, 24.333333333333332, 23.5]}, {"hovertemplate": "<b>Ilta (18-00)</b><br>Keskiarvo: %{y:.1f} min<extra></extra>", "marker": {"color": "#7f8c8d", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Ilta (18-00)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [40.5, 22.0, 0.0, 27.5, 23.0, 24.0, 20.0, 29.0, 44.2, 25.0, 17.0, 20.5, 28.5, 0.0, 19.0, 37.0, 0.0, 43.0, 25.0, 23.0, 49.0, 40.0, 0.0, 0.0, 18.5, 17.0, 38.333333333333336, 35.0, 19.5, 23.0]}, {"hovertemplate": "<b>Yö (00-06)</b><br>Keskiarvo: %{y:.1f} min<extra></extra>", "marker": {"color": "#2c3e50", "line": {"color": "#2c3e50", "width": 0.5}}, "name": "Yö (00-06)", "type": "bar", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [31.0, 21.333333333333332, 47.25, 12.0, 18.0, 22.333333333333332, 21.5, 20.0, 0.0, 20.0, 22.75, 18.5, 15.5, 25.0, 44.2, 0.0, 75.0, 44.0, 0.0, 25.0, 38.0, 12.0, 30.8, 25.0, 21.0, 13.4, 31.5, 31.0, 25.0, 14.0]}, {"hoverinfo": "skip", "mode": "text", "showlegend": false, "text": ["37", "23", "45", "20", "33", "30", "24", "26", "52", "32", "21", "35", "31", "43", "33", "32", "64", "32", "27", "48", "38", "28", "27", "27", "27", "22", "33", "37", "23", "21"], "textfont": {"color": "#2c3e50", "family": "Arial", "size": 9}, "textposition": "top center", "type": "scatter", "x": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "y": [92.5, 93.83333333333333, 137.0, 75.5, 83.5, 121.8, 94.16666666666667, 77.5, 175.86666666666667, 127.75, 84.75, 126.95, 115.16666666666666, 119.0, 116.66666666666667, 54.0, 95.0, 125.0, 77.33333333333333, 161.0, 120.66666666666666, 108.0, 67.8, 86.16666666666667, 93.5, 89.9, 141.5, 152.5, 68.83333333333333, 80.5]}];
+    var layout = {"bargap": 0.15, "barmode": "stack", "font": {"color": "#2c3e50", "family": "Arial"}, "height": 550, "legend": {"bgcolor": "rgba(255,255,255,0.9)", "bordercolor": "#2c3e50", "borderwidth": 1, "orientation": "h", "title": {"font": {"color": "#2c3e50", "size": 12}, "text": "Vuorokaudenaika"}, "x": 0.5, "xanchor": "center", "y": 1.02, "yanchor": "bottom"}, "margin": {"b": 100, "l": 80, "r": 40, "t": 80}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Vasteaikojen keskiarvot päiväkohtaisesti vuorokaudenajan mukaan", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 9}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Päivämäärä"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Vasteaika (min)"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_6', traces, layout, config);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h3>Käyntikohtaiset vasteajat päivämäärittäin</h3>
+<p>Tarkastelen lopuksi kaikkia aineistossa olevia turvapalvelukäyntejä kuvaajassa. Pystyakselilla kuvaajassa on kunkin tarkastelujakson turvapalvelukäynnin vasteajan pituus, vaaka-akselilla jokainen käynti kellonajan mukaisessa järjestyksessä.</p>
+<p>Auttamiskäynti tulee sopimuksen mukaan tehdä 45 minuutin kuluessa turvarannekkeen painalluksesta. Punainen katkoviiva kuvaajassa on piirretty 45 minuutin rajan kohdalle, tämän ajan ylittävät turvapalvelukäynnit on väritetty punaisella.</p>
+<p>Kuvaaja antaa yleiskatsauksen turvapalvelun vasteaikoihin eri ajankohtina. Sitä voi olla mielenkiintoista tarkastella esimerkiksi yhdessä taulukon kanssa, jossa turvapalvelukäynnit on ryhmitelty asiakaskohtaisesti. (Asiakaslähtöinen tarkastelu -aineistossa.)</p>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-CodeCell">
+    <div class="jp-OutputArea-output">
+        <pre>
+TURVAPALVELUKÄYNNIT - VASTEAJAT PÄIVÄMÄÄRITTÄIN
+
+Käyntejä yhteensä: 289
+Käyntejä joilla vasteaika: 289
+Vasteaikojen keskiarvo: 32.6 min
+Vasteaikojen mediaani: 25.0 min
+Vasteaikoja ≥45 min: 63
+Vasteaikojen minimi: 5.0 min
+Vasteaikojen maksimi: 130.0 min
+</pre>
+<div id="chart_7" class="plotly-chart"></div>
+<script>
+(function() {
+    var traces = [{"hovertemplate": "%{hovertext}<extra></extra>", "hovertext": ["<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 03:01:00<br><b>Asiakkaan luona:</b> 03:32:00<br><b>Asemalla/päättynyt:</b> 04:00:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Hoari", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 09:02:00<br><b>Asiakkaan luona:</b> 09:23:00<br><b>Asemalla/päättynyt:</b> 10:10:00<br><b>Käynnin kesto:</b> 47.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Olija", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 18:09:00<br><b>Asiakkaan luona:</b> 18:22:00<br><b>Asemalla/päättynyt:</b> 18:35:00<br><b>Käynnin kesto:</b> 13.0 min<br><b>Vasteaika:</b> 13.0 min<br><b>Käynnin syy:</b> kuivitus<br><b>Asiakas:</b> Tittu", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 18:27:00<br><b>Asiakkaan luona:</b> 19:03:00<br><b>Asemalla/päättynyt:</b> 19:35:00<br><b>Käynnin kesto:</b> 32.0 min<br><b>Vasteaika:</b> 36.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Sakka", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 19:31:00<br><b>Asiakkaan luona:</b> 20:10:00<br><b>Asemalla/päättynyt:</b> 20:30:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 39.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Tittu", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 19:35:00<br><b>Asiakkaan luona:</b> 21:10:00<br><b>Asemalla/päättynyt:</b> 21:35:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 95.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> pakki", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 20:00:00<br><b>Asiakkaan luona:</b> 20:50:00<br><b>Asemalla/päättynyt:</b> 2055<br><b>Käynnin kesto:</b> -<br><b>Vasteaika:</b> 50.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Olija", "<b>Päivämäärä:</b> 01.09.2022<br><b>Puh. alkamisaika:</b> 22:00:00<br><b>Asiakkaan luona:</b> 22:10:00<br><b>Asemalla/päättynyt:</b> 22:35:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 10.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Näija", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 00:26:00<br><b>Asiakkaan luona:</b> 00:50:00<br><b>Asemalla/päättynyt:</b> 01:15:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> KAija", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 01:39:00<br><b>Asiakkaan luona:</b> 01:55:00<br><b>Asemalla/päättynyt:</b> 02:20:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 16.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Aauko", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 02:56:00<br><b>Asiakkaan luona:</b> 03:20:00<br><b>Asemalla/päättynyt:</b> 04:10:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Ceall", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 09:38:00<br><b>Asiakkaan luona:</b> 10:06:00<br><b>Asemalla/päättynyt:</b> 10:35:00<br><b>Käynnin kesto:</b> 29.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Klrja", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 15:47:00<br><b>Asiakkaan luona:</b> 16:10:00<br><b>Asemalla/päättynyt:</b> 16:24:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> putoaminen<br><b>Asiakas:</b> Hoari", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 16:20:00<br><b>Asiakkaan luona:</b> 16:42:00<br><b>Asemalla/päättynyt:</b> 17:20:00<br><b>Käynnin kesto:</b> 38.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Wettu", "<b>Päivämäärä:</b> 02.09.2022<br><b>Puh. alkamisaika:</b> 23:58:00<br><b>Asiakkaan luona:</b> 1900-01-01 00:20:00<br><b>Asemalla/päättynyt:</b> 00:50:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Niena", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 02:44:00<br><b>Asiakkaan luona:</b> 03:00:00<br><b>Asemalla/päättynyt:</b> 03:10:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 16.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Purja", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 02:56:00<br><b>Asiakkaan luona:</b> 03:30:00<br><b>Asemalla/päättynyt:</b> 03:45:00<br><b>Käynnin kesto:</b> 15.0 min<br><b>Vasteaika:</b> 34.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Vaami", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 03:05:00<br><b>Asiakkaan luona:</b> 04:05:00<br><b>Asemalla/päättynyt:</b> 04:20:00<br><b>Käynnin kesto:</b> 15.0 min<br><b>Vasteaika:</b> 60.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Viune", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 03:21:00<br><b>Asiakkaan luona:</b> 04:40:00<br><b>Asemalla/päättynyt:</b> 05:15:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 79.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 07:04:00<br><b>Asiakkaan luona:</b> 07:15:00<br><b>Asemalla/päättynyt:</b> 07:35:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 11.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Putta", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 08:22:00<br><b>Asiakkaan luona:</b> 08:45:00<br><b>Asemalla/päättynyt:</b> 09:30:00<br><b>Käynnin kesto:</b> 45.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Kokko", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 09:35:00<br><b>Asiakkaan luona:</b> 10:10:00<br><b>Asemalla/päättynyt:</b> 10:29:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 35.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Viune", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 09:48:00<br><b>Asiakkaan luona:</b> 10:51:00<br><b>Asemalla/päättynyt:</b> 11:02:00<br><b>Käynnin kesto:</b> 11.0 min<br><b>Vasteaika:</b> 63.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Eeiri", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 11:12:00<br><b>Asiakkaan luona:</b> 11:45:00<br><b>Asemalla/päättynyt:</b> 12:32:00<br><b>Käynnin kesto:</b> 47.0 min<br><b>Vasteaika:</b> 33.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Mälvi", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 12:16:00<br><b>Asiakkaan luona:</b> 13:19:00<br><b>Asemalla/päättynyt:</b> 13:29:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 63.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Hoari", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 12:22:00<br><b>Asiakkaan luona:</b> 13:38:00<br><b>Asemalla/päättynyt:</b> 13:58:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 76.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Purja", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 13:24:00<br><b>Asiakkaan luona:</b> 14:30:00<br><b>Asemalla/päättynyt:</b> 15:30:00<br><b>Käynnin kesto:</b> 60.0 min<br><b>Vasteaika:</b> 66.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Honja", "<b>Päivämäärä:</b> 03.09.2022<br><b>Puh. alkamisaika:</b> 17:52:00<br><b>Asiakkaan luona:</b> 18:14:00<br><b>Asemalla/päättynyt:</b> 18:48:00<br><b>Käynnin kesto:</b> 34.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Anija", "<b>Päivämäärä:</b> 04.09.2022<br><b>Puh. alkamisaika:</b> 00:30:00<br><b>Asiakkaan luona:</b> 00:42:00<br><b>Asemalla/päättynyt:</b> 01:10:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 12.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Haula", "<b>Päivämäärä:</b> 04.09.2022<br><b>Puh. alkamisaika:</b> 08:13:00<br><b>Asiakkaan luona:</b> 08:35:00<br><b>Asemalla/päättynyt:</b> 09:13:00<br><b>Käynnin kesto:</b> 38.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Maija", "<b>Päivämäärä:</b> 04.09.2022<br><b>Puh. alkamisaika:</b> 10:20:00<br><b>Asiakkaan luona:</b> 10:32:00<br><b>Asemalla/päättynyt:</b> 11:00:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 12.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lalvi", "<b>Päivämäärä:</b> 04.09.2022<br><b>Puh. alkamisaika:</b> 17:15:00<br><b>Asiakkaan luona:</b> 17:34:00<br><b>Asemalla/päättynyt:</b> 18:20:00<br><b>Käynnin kesto:</b> 46.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Mohan", "<b>Päivämäärä:</b> 04.09.2022<br><b>Puh. alkamisaika:</b> 19:34:00<br><b>Asiakkaan luona:</b> 20:15:00<br><b>Asemalla/päättynyt:</b> 21;05<br><b>Käynnin kesto:</b> -<br><b>Vasteaika:</b> 41.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kuila", "<b>Päivämäärä:</b> 04.09.2022<br><b>Puh. alkamisaika:</b> 21:56:00<br><b>Asiakkaan luona:</b> 22:10:00<br><b>Asemalla/päättynyt:</b> 22:35:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ilnry", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 02:12:00<br><b>Asiakkaan luona:</b> 02:30:00<br><b>Asemalla/päättynyt:</b> 03:00:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Taija", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 13:35:00<br><b>Asiakkaan luona:</b> 13:50:00<br><b>Asemalla/päättynyt:</b> 14:20:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Thisa", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 16:11:00<br><b>Asiakkaan luona:</b> 16:42:00<br><b>Asemalla/päättynyt:</b> 16:50:00<br><b>Käynnin kesto:</b> 8.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Muu epäselvä<br><b>Asiakas:</b> pakki", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 16:30:00<br><b>Asiakkaan luona:</b> 17:30:00<br><b>Asemalla/päättynyt:</b> 18:06:00<br><b>Käynnin kesto:</b> 36.0 min<br><b>Vasteaika:</b> 60.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Nikku", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 17:29:00<br><b>Asiakkaan luona:</b> 18:33:00<br><b>Asemalla/päättynyt:</b> 18:55:00<br><b>Käynnin kesto:</b> 22.0 min<br><b>Vasteaika:</b> 64.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Litin", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 18:56:00<br><b>Asiakkaan luona:</b> 19:12:00<br><b>Asemalla/päättynyt:</b> 19:37:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 16.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Maija", "<b>Päivämäärä:</b> 05.09.2022<br><b>Puh. alkamisaika:</b> 20:40:00<br><b>Asiakkaan luona:</b> 21:10:00<br><b>Asemalla/päättynyt:</b> 21:27:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 30.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Tolvi", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 00:19:00<br><b>Asiakkaan luona:</b> 00:40:00<br><b>Asemalla/päättynyt:</b> 01:15:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 02:38:00<br><b>Asiakkaan luona:</b> 03:06:00<br><b>Asemalla/päättynyt:</b> 03:55:00<br><b>Käynnin kesto:</b> 49.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Hakki", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 05:04:00<br><b>Asiakkaan luona:</b> 05:22:00<br><b>Asemalla/päättynyt:</b> 06:25:00<br><b>Käynnin kesto:</b> 63.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Nolvi", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 06:32:00<br><b>Asiakkaan luona:</b> 06:54:00<br><b>Asemalla/päättynyt:</b> 07:22:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Muina", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 08:14:00<br><b>Asiakkaan luona:</b> 08:35:00<br><b>Asemalla/päättynyt:</b> 08:52:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Tukka", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 09:45:00<br><b>Asiakkaan luona:</b> 10:07:00<br><b>Asemalla/päättynyt:</b> 10:37:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> KuAki", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 11:07:00<br><b>Asiakkaan luona:</b> 11:29:00<br><b>Asemalla/päättynyt:</b> 11:46:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> putoaminen<br><b>Asiakas:</b> Misti", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 11:28:00<br><b>Asiakkaan luona:</b> 12:15:00<br><b>Asemalla/päättynyt:</b> 12:43:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 47.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> KuAki", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 12:07:00<br><b>Asiakkaan luona:</b> 13:20:00<br><b>Asemalla/päättynyt:</b> 13:31:00<br><b>Käynnin kesto:</b> 11.0 min<br><b>Vasteaika:</b> 73.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Mälia", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 12:56:00<br><b>Asiakkaan luona:</b> 13:55:00<br><b>Asemalla/päättynyt:</b> 14:07:00<br><b>Käynnin kesto:</b> 12.0 min<br><b>Vasteaika:</b> 59.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Enita", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 17:32:00<br><b>Asiakkaan luona:</b> 17:46:00<br><b>Asemalla/päättynyt:</b> 18:34:00<br><b>Käynnin kesto:</b> 48.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Käisa", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 18:58:00<br><b>Asiakkaan luona:</b> 19:21:00<br><b>Asemalla/päättynyt:</b> 19:50:00<br><b>Käynnin kesto:</b> 29.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Notti", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 22:44:00<br><b>Asiakkaan luona:</b> 23:21:00<br><b>Asemalla/päättynyt:</b> 23;57<br><b>Käynnin kesto:</b> -<br><b>Vasteaika:</b> 37.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Klrja", "<b>Päivämäärä:</b> 06.09.2022<br><b>Puh. alkamisaika:</b> 22:44:00<br><b>Asiakkaan luona:</b> 22:56:00<br><b>Asemalla/päättynyt:</b> 23:06:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 12.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Thisa", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 04:05:00<br><b>Asiakkaan luona:</b> 04:30:00<br><b>Asemalla/päättynyt:</b> 05:07:00<br><b>Käynnin kesto:</b> 37.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Wettu", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 05:07:00<br><b>Asiakkaan luona:</b> 05:25:00<br><b>Asemalla/päättynyt:</b> 06:30:00<br><b>Käynnin kesto:</b> 65.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Notti", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 06:31:00<br><b>Asiakkaan luona:</b> 06:46:00<br><b>Asemalla/päättynyt:</b> 07:15:00<br><b>Käynnin kesto:</b> 29.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kokko", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 08:46:00<br><b>Asiakkaan luona:</b> 09:05:00<br><b>Asemalla/päättynyt:</b> 09:53:00<br><b>Käynnin kesto:</b> 48.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Saisa", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 10:54:00<br><b>Asiakkaan luona:</b> 11:28:00<br><b>Asemalla/päättynyt:</b> 12:00:00<br><b>Käynnin kesto:</b> 32.0 min<br><b>Vasteaika:</b> 34.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Perjo", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 13:27:00<br><b>Asiakkaan luona:</b> 14:02:00<br><b>Asemalla/päättynyt:</b> 14:30:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 35.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Katti", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 14:48:00<br><b>Asiakkaan luona:</b> 15:15:00<br><b>Asemalla/päättynyt:</b> 16:03:00<br><b>Käynnin kesto:</b> 48.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Kokko", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 16:17:00<br><b>Asiakkaan luona:</b> 16:45:00<br><b>Asemalla/päättynyt:</b> 17:30:00<br><b>Käynnin kesto:</b> 45.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Surja", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 19:11:00<br><b>Asiakkaan luona:</b> 19:31:00<br><b>Asemalla/päättynyt:</b> 19:55:00<br><b>Käynnin kesto:</b> 24.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Maimo", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 20:58:00<br><b>Asiakkaan luona:</b> 21:17:00<br><b>Asemalla/päättynyt:</b> 21:50:00<br><b>Käynnin kesto:</b> 33.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Varmo", "<b>Päivämäärä:</b> 07.09.2022<br><b>Puh. alkamisaika:</b> 22:56:00<br><b>Asiakkaan luona:</b> 23:17:00<br><b>Asemalla/päättynyt:</b> 00:15:00<br><b>Käynnin kesto:</b> 58.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Heita", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 01:34:00<br><b>Asiakkaan luona:</b> 01:52:00<br><b>Asemalla/päättynyt:</b> 02:08:00<br><b>Käynnin kesto:</b> 16.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Malvi", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 05:11:00<br><b>Asiakkaan luona:</b> 05:33:00<br><b>Asemalla/päättynyt:</b> 05:43:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Kanja", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 05:40:00<br><b>Asiakkaan luona:</b> 06:00:00<br><b>Asemalla/päättynyt:</b> 06:35:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Käija", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 12:44:00<br><b>Asiakkaan luona:</b> 13:15:00<br><b>Asemalla/päättynyt:</b> 14:25:00<br><b>Käynnin kesto:</b> 70.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> HiLeo", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 14:54:00<br><b>Asiakkaan luona:</b> 15:20:00<br><b>Asemalla/päättynyt:</b> 16:25:00<br><b>Käynnin kesto:</b> 65.0 min<br><b>Vasteaika:</b> 26.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Sanja", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 18:00:00<br><b>Asiakkaan luona:</b> 18:22:00<br><b>Asemalla/päättynyt:</b> 19:12:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Tekki", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 21:23:00<br><b>Asiakkaan luona:</b> 21:42:00<br><b>Asemalla/päättynyt:</b> 22:05:00<br><b>Käynnin kesto:</b> 23.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Hoili", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 21:24:00<br><b>Asiakkaan luona:</b> 22:14:00<br><b>Asemalla/päättynyt:</b> 22:40:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 50.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Overi", "<b>Päivämäärä:</b> 08.09.2022<br><b>Puh. alkamisaika:</b> 22:41:00<br><b>Asiakkaan luona:</b> 23:06:00<br><b>Asemalla/päättynyt:</b> 23:16:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Putta", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 08:05:00<br><b>Asiakkaan luona:</b> 09:15:00<br><b>Asemalla/päättynyt:</b> 09:45:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 70.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Arula", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 08:07:00<br><b>Asiakkaan luona:</b> 10:17:00<br><b>Asemalla/päättynyt:</b> 10:42:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 130.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kalvi", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 13:56:00<br><b>Asiakkaan luona:</b> 14:30:00<br><b>Asemalla/päättynyt:</b> 14:46:00<br><b>Käynnin kesto:</b> 16.0 min<br><b>Vasteaika:</b> 34.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Junna", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 15:44:00<br><b>Asiakkaan luona:</b> 16:10:00<br><b>Asemalla/päättynyt:</b> 16:35:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 26.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Maimo", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 16:30:00<br><b>Asiakkaan luona:</b> 17:05:00<br><b>Asemalla/päättynyt:</b> 17:47:00<br><b>Käynnin kesto:</b> 42.0 min<br><b>Vasteaika:</b> 35.0 min<br><b>Käynnin syy:</b> raajakipu<br><b>Asiakas:</b> Bllma", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 18:00:00<br><b>Asiakkaan luona:</b> 18:35:00<br><b>Asemalla/päättynyt:</b> 19:25:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 35.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Rakki", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 21:08:00<br><b>Asiakkaan luona:</b> 21:38:00<br><b>Asemalla/päättynyt:</b> 21:52:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 30.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Rakko", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 21:15:00<br><b>Asiakkaan luona:</b> 22:21:00<br><b>Asemalla/päättynyt:</b> 22:33:00<br><b>Käynnin kesto:</b> 12.0 min<br><b>Vasteaika:</b> 66.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kokko", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 21:56:00<br><b>Asiakkaan luona:</b> 22:56:00<br><b>Asemalla/päättynyt:</b> 23:25:00<br><b>Käynnin kesto:</b> 29.0 min<br><b>Vasteaika:</b> 60.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 09.09.2022<br><b>Puh. alkamisaika:</b> 23:20:00<br><b>Asiakkaan luona:</b> 23:50:00<br><b>Asemalla/päättynyt:</b> 23:59:00<br><b>Käynnin kesto:</b> 9.0 min<br><b>Vasteaika:</b> 30.0 min<br><b>Käynnin syy:</b> nostoapu<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 00:03:00<br><b>Asiakkaan luona:</b> 00:18:00<br><b>Asemalla/päättynyt:</b> 00:39:00<br><b>Käynnin kesto:</b> 21.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Rykka", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 01:38:00<br><b>Asiakkaan luona:</b> 01:56:00<br><b>Asemalla/päättynyt:</b> 02:09:00<br><b>Käynnin kesto:</b> 13.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> nostoapu<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 04:50:00<br><b>Asiakkaan luona:</b> 05:09:00<br><b>Asemalla/päättynyt:</b> 05:18:00<br><b>Käynnin kesto:</b> 9.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> nostoapu<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 05:16:00<br><b>Asiakkaan luona:</b> 05:44:00<br><b>Asemalla/päättynyt:</b> 06:08:00<br><b>Käynnin kesto:</b> 24.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Salla", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 09:22:00<br><b>Asiakkaan luona:</b> 09:50:00<br><b>Asemalla/päättynyt:</b> 10:03:00<br><b>Käynnin kesto:</b> 13.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Herlo", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 09:55:00<br><b>Asiakkaan luona:</b> 10:31:00<br><b>Asemalla/päättynyt:</b> 11:02:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 36.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 11:03:00<br><b>Asiakkaan luona:</b> 11:19:00<br><b>Asemalla/päättynyt:</b> 11:30:00<br><b>Käynnin kesto:</b> 11.0 min<br><b>Vasteaika:</b> 16.0 min<br><b>Käynnin syy:</b> Ovenavaus<br><b>Asiakas:</b> Saisa", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 11:50:00<br><b>Asiakkaan luona:</b> 12:11:00<br><b>Asemalla/päättynyt:</b> 12:17:00<br><b>Käynnin kesto:</b> 6.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 12:17:00<br><b>Asiakkaan luona:</b> 13:05:00<br><b>Asemalla/päättynyt:</b> 13:50:00<br><b>Käynnin kesto:</b> 45.0 min<br><b>Vasteaika:</b> 48.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Loila", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 15:03:00<br><b>Asiakkaan luona:</b> 15:30:00<br><b>Asemalla/päättynyt:</b> 16:25:00<br><b>Käynnin kesto:</b> 55.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 15:18:00<br><b>Asiakkaan luona:</b> 16:35:00<br><b>Asemalla/päättynyt:</b> 17:20:00<br><b>Käynnin kesto:</b> 45.0 min<br><b>Vasteaika:</b> 77.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Bllma", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 16:27:00<br><b>Asiakkaan luona:</b> 17:45:00<br><b>Asemalla/päättynyt:</b> 18:24:00<br><b>Käynnin kesto:</b> 39.0 min<br><b>Vasteaika:</b> 78.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Letta", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 18:20:00<br><b>Asiakkaan luona:</b> 18:45:00<br><b>Asemalla/päättynyt:</b> 19:20:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Lelpo", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 20:31:00<br><b>Asiakkaan luona:</b> 20:48:00<br><b>Asemalla/päättynyt:</b> 21:02:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Thisa", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 21:02:00<br><b>Asiakkaan luona:</b> 21:25:00<br><b>Asemalla/päättynyt:</b> 21:50:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Niuni", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 22:24:00<br><b>Asiakkaan luona:</b> 22:53:00<br><b>Asemalla/päättynyt:</b> 23:25:00<br><b>Käynnin kesto:</b> 32.0 min<br><b>Vasteaika:</b> 29.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Vaini", "<b>Päivämäärä:</b> 10.09.2022<br><b>Puh. alkamisaika:</b> 23:28:00<br><b>Asiakkaan luona:</b> 23:59:00<br><b>Asemalla/päättynyt:</b> 00:25:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Junnu", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 01:54:00<br><b>Asiakkaan luona:</b> 02:08:00<br><b>Asemalla/päättynyt:</b> 02:22:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Eekka", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 03:09:00<br><b>Asiakkaan luona:</b> 03:40:00<br><b>Asemalla/päättynyt:</b> 04:07:00<br><b>Käynnin kesto:</b> 27.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Hekko", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 04:11:00<br><b>Asiakkaan luona:</b> 04:26:00<br><b>Asemalla/päättynyt:</b> 04:50:00<br><b>Käynnin kesto:</b> 24.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Salla", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 05:02:00<br><b>Asiakkaan luona:</b> 05:33:00<br><b>Asemalla/päättynyt:</b> 06:04:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Apbro", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 06:30:00<br><b>Asiakkaan luona:</b> 06:55:00<br><b>Asemalla/päättynyt:</b> 07:23:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Päili", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 12:40:00<br><b>Asiakkaan luona:</b> 12:58:00<br><b>Asemalla/päättynyt:</b> 14:03:00<br><b>Käynnin kesto:</b> 65.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Heeli", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 14:00:00<br><b>Asiakkaan luona:</b> 14:25:00<br><b>Asemalla/päättynyt:</b> 15:15:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ruuni", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 16:01:00<br><b>Asiakkaan luona:</b> 16:18:00<br><b>Asemalla/päättynyt:</b> 16:35:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Rörma", "<b>Päivämäärä:</b> 11.09.2022<br><b>Puh. alkamisaika:</b> 19:33:00<br><b>Asiakkaan luona:</b> 19:50:00<br><b>Asemalla/päättynyt:</b> 20:07:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Aauko", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 02:09:00<br><b>Asiakkaan luona:</b> 02:30:00<br><b>Asemalla/päättynyt:</b> 03:00:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> LAile", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 03:24:00<br><b>Asiakkaan luona:</b> 03:40:00<br><b>Asemalla/päättynyt:</b> 04:10:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 16.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kasse", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 06:05:00<br><b>Asiakkaan luona:</b> 06:15:00<br><b>Asemalla/päättynyt:</b> 06:40:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 10.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Salla", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 08:48:00<br><b>Asiakkaan luona:</b> 09:10:00<br><b>Asemalla/päättynyt:</b> 09:50:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Kokko", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 09:54:00<br><b>Asiakkaan luona:</b> 10:12:00<br><b>Asemalla/päättynyt:</b> 11:03:00<br><b>Käynnin kesto:</b> 51.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Hätti", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 10:37:00<br><b>Asiakkaan luona:</b> 11:18:00<br><b>Asemalla/päättynyt:</b> 11:53:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 41.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Aiino", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 11:35:00<br><b>Asiakkaan luona:</b> 12:25:00<br><b>Asemalla/päättynyt:</b> 12:52:00<br><b>Käynnin kesto:</b> 27.0 min<br><b>Vasteaika:</b> 50.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Pormi", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 12:31:00<br><b>Asiakkaan luona:</b> 13:24:00<br><b>Asemalla/päättynyt:</b> 13:40:00<br><b>Käynnin kesto:</b> 16.0 min<br><b>Vasteaika:</b> 53.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Kyisa", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 12:35:00<br><b>Asiakkaan luona:</b> 13:52:00<br><b>Asemalla/päättynyt:</b> 14:20:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 77.0 min<br><b>Käynnin syy:</b> Liikumisapu<br><b>Asiakas:</b> Jutti", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 13:16:00<br><b>Asiakkaan luona:</b> 14:40:00<br><b>Asemalla/päättynyt:</b> 15:30:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 84.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Salla", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 15:27:00<br><b>Asiakkaan luona:</b> 15:52:00<br><b>Asemalla/päättynyt:</b> 16:23:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 20:08:00<br><b>Asiakkaan luona:</b> 20:35:00<br><b>Asemalla/päättynyt:</b> 20:55:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Sarja", "<b>Päivämäärä:</b> 12.09.2022<br><b>Puh. alkamisaika:</b> 23:11:00<br><b>Asiakkaan luona:</b> 23:25:00<br><b>Asemalla/päättynyt:</b> 23:46:00<br><b>Käynnin kesto:</b> 21.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Petti", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 00:04:00<br><b>Asiakkaan luona:</b> 00:20:00<br><b>Asemalla/päättynyt:</b> 00:41:00<br><b>Käynnin kesto:</b> 21.0 min<br><b>Vasteaika:</b> 16.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Bjtel", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 00:42:00<br><b>Asiakkaan luona:</b> 01:00:00<br><b>Asemalla/päättynyt:</b> 02:06:00<br><b>Käynnin kesto:</b> 66.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Laile", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 02:19:00<br><b>Asiakkaan luona:</b> 02:40:00<br><b>Asemalla/päättynyt:</b> 03:20:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 04:58:00<br><b>Asiakkaan luona:</b> 05:05:00<br><b>Asemalla/päättynyt:</b> 05:25:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 7.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Salla", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 07:59:00<br><b>Asiakkaan luona:</b> 08:14:00<br><b>Asemalla/päättynyt:</b> 08:28:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Salla", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 08:05:00<br><b>Asiakkaan luona:</b> 08:41:00<br><b>Asemalla/päättynyt:</b> 09:08:00<br><b>Käynnin kesto:</b> 27.0 min<br><b>Vasteaika:</b> 36.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Saisa", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 08:22:00<br><b>Asiakkaan luona:</b> 09:20:00<br><b>Asemalla/päättynyt:</b> 09:49:00<br><b>Käynnin kesto:</b> 29.0 min<br><b>Vasteaika:</b> 58.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Maija", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 09:18:00<br><b>Asiakkaan luona:</b> 10:12:00<br><b>Asemalla/päättynyt:</b> 10:39:00<br><b>Käynnin kesto:</b> 27.0 min<br><b>Vasteaika:</b> 54.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> AhAnu", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 10:00:00<br><b>Asiakkaan luona:</b> 11:07:00<br><b>Asemalla/päättynyt:</b> 11:40:00<br><b>Käynnin kesto:</b> 33.0 min<br><b>Vasteaika:</b> 67.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Joija", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 11:35:00<br><b>Asiakkaan luona:</b> 12:04:00<br><b>Asemalla/päättynyt:</b> 12:35:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 29.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Maimo", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 12:38:00<br><b>Asiakkaan luona:</b> 13:09:00<br><b>Asemalla/päättynyt:</b> 13:20:00<br><b>Käynnin kesto:</b> 11.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Misti", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 15:11:00<br><b>Asiakkaan luona:</b> 15:37:00<br><b>Asemalla/päättynyt:</b> 16:15:00<br><b>Käynnin kesto:</b> 38.0 min<br><b>Vasteaika:</b> 26.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Haino", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 17:45:00<br><b>Asiakkaan luona:</b> 18:12:00<br><b>Asemalla/päättynyt:</b> 19:00:00<br><b>Käynnin kesto:</b> 48.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Saisa", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 21:45:00<br><b>Asiakkaan luona:</b> 22:00:00<br><b>Asemalla/päättynyt:</b> 22:10:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Sikki", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 21:54:00<br><b>Asiakkaan luona:</b> 22:25:00<br><b>Asemalla/päättynyt:</b> 23:05:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Söijo", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 23:31:00<br><b>Asiakkaan luona:</b> 23:50:00<br><b>Asemalla/päättynyt:</b> 00:10:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Rarja", "<b>Päivämäärä:</b> 13.09.2022<br><b>Puh. alkamisaika:</b> 23:36:00<br><b>Asiakkaan luona:</b> 1900-01-01 00:25:00<br><b>Asemalla/päättynyt:</b> 00:35:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 49.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Pittu", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 00:50:00<br><b>Asiakkaan luona:</b> 01:00:00<br><b>Asemalla/päättynyt:</b> 00:10:00<br><b>Käynnin kesto:</b> 1390.0 min<br><b>Vasteaika:</b> 10.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Hakka", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 01:08:00<br><b>Asiakkaan luona:</b> 01:25:00<br><b>Asemalla/päättynyt:</b> 01:50:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Overi", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 03:42:00<br><b>Asiakkaan luona:</b> 04:40:00<br><b>Asemalla/päättynyt:</b> 05:10:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 58.0 min<br><b>Käynnin syy:</b> kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 05:35:00<br><b>Asiakkaan luona:</b> 05:50:00<br><b>Asemalla/päättynyt:</b> 06:15:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Souli", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 07:35:00<br><b>Asiakkaan luona:</b> 08:38:00<br><b>Asemalla/päättynyt:</b> 08:52:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 63.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ruino", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 08:21:00<br><b>Asiakkaan luona:</b> 09:18:00<br><b>Asemalla/päättynyt:</b> 09:38:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 57.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> EsLea", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 10:01:00<br><b>Asiakkaan luona:</b> 10:28:00<br><b>Asemalla/päättynyt:</b> 12:48:00<br><b>Käynnin kesto:</b> 140.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lella", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 10:44:00<br><b>Asiakkaan luona:</b> 11:20:00<br><b>Asemalla/päättynyt:</b> 11:40:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 36.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Kottu", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 11:44:00<br><b>Asiakkaan luona:</b> 13:31:00<br><b>Asemalla/päättynyt:</b> 13:58:00<br><b>Käynnin kesto:</b> 27.0 min<br><b>Vasteaika:</b> 107.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Qvevi", "<b>Päivämäärä:</b> 14.09.2022<br><b>Puh. alkamisaika:</b> 15:07:00<br><b>Asiakkaan luona:</b> 15:43:00<br><b>Asemalla/päättynyt:</b> 16:17:00<br><b>Käynnin kesto:</b> 34.0 min<br><b>Vasteaika:</b> 36.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Ahrri", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 01:00:00<br><b>Asiakkaan luona:</b> 01:32:00<br><b>Asemalla/päättynyt:</b> 02:22:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 32.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lökki", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 02:41:00<br><b>Asiakkaan luona:</b> 02:59:00<br><b>Asemalla/päättynyt:</b> 04:19:00<br><b>Käynnin kesto:</b> 80.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Rarja", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 03:10:00<br><b>Asiakkaan luona:</b> 04:40:00<br><b>Asemalla/päättynyt:</b> 04:48:00<br><b>Käynnin kesto:</b> 8.0 min<br><b>Vasteaika:</b> 90.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Luune", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 04:09:00<br><b>Asiakkaan luona:</b> 04:35:00<br><b>Asemalla/päättynyt:</b> 05:05:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 26.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Lilme", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 04:13:00<br><b>Asiakkaan luona:</b> 05:08:00<br><b>Asemalla/päättynyt:</b> 05:55:00<br><b>Käynnin kesto:</b> 47.0 min<br><b>Vasteaika:</b> 55.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 07:36:00<br><b>Asiakkaan luona:</b> 08:14:00<br><b>Asemalla/päättynyt:</b> 08:33:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 38.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Raimo", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 09:07:00<br><b>Asiakkaan luona:</b> 09:47:00<br><b>Asemalla/päättynyt:</b> 10:00:00<br><b>Käynnin kesto:</b> 13.0 min<br><b>Vasteaika:</b> 40.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Söijo", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 10:38:00<br><b>Asiakkaan luona:</b> 11:00:00<br><b>Asemalla/päättynyt:</b> 11:32:00<br><b>Käynnin kesto:</b> 32.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Mändr", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 11:44:00<br><b>Asiakkaan luona:</b> 12:15:00<br><b>Asemalla/päättynyt:</b> 12:40:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Riija", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 11:44:00<br><b>Asiakkaan luona:</b> 12:02:00<br><b>Asemalla/päättynyt:</b> 12:10:00<br><b>Käynnin kesto:</b> 8.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Söijo", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 13:28:00<br><b>Asiakkaan luona:</b> 13:58:00<br><b>Asemalla/päättynyt:</b> 14:12:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 30.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Smevi", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 16:08:00<br><b>Asiakkaan luona:</b> 16:35:00<br><b>Asemalla/päättynyt:</b> 16:52:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Taija", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 17:21:00<br><b>Asiakkaan luona:</b> 17:35:00<br><b>Asemalla/päättynyt:</b> 18:07:00<br><b>Käynnin kesto:</b> 32.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Taija", "<b>Päivämäärä:</b> 15.09.2022<br><b>Puh. alkamisaika:</b> 20:31:00<br><b>Asiakkaan luona:</b> 20:50:00<br><b>Asemalla/päättynyt:</b> 21:30:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Näija", "<b>Päivämäärä:</b> 16.09.2022<br><b>Puh. alkamisaika:</b> 12:01:00<br><b>Asiakkaan luona:</b> 12:18:00<br><b>Asemalla/päättynyt:</b> 12:44:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> pakki", "<b>Päivämäärä:</b> 16.09.2022<br><b>Puh. alkamisaika:</b> 19:35:00<br><b>Asiakkaan luona:</b> 20:27:00<br><b>Asemalla/päättynyt:</b> 21:55:00<br><b>Käynnin kesto:</b> 88.0 min<br><b>Vasteaika:</b> 52.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Vaini", "<b>Päivämäärä:</b> 16.09.2022<br><b>Puh. alkamisaika:</b> 21:51:00<br><b>Asiakkaan luona:</b> 22:22:00<br><b>Asemalla/päättynyt:</b> 22:45:00<br><b>Käynnin kesto:</b> 23.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Riija", "<b>Päivämäärä:</b> 16.09.2022<br><b>Puh. alkamisaika:</b> 22:46:00<br><b>Asiakkaan luona:</b> 23:14:00<br><b>Asemalla/päättynyt:</b> 23:58:00<br><b>Käynnin kesto:</b> 44.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 17.09.2022<br><b>Puh. alkamisaika:</b> 00:52:00<br><b>Asiakkaan luona:</b> 01:25:00<br><b>Asemalla/päättynyt:</b> 01:44:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 33.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ojija", "<b>Päivämäärä:</b> 17.09.2022<br><b>Puh. alkamisaika:</b> 01:08:00<br><b>Asiakkaan luona:</b> 03:01:00<br><b>Asemalla/päättynyt:</b> 03:11:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 113.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Velma", "<b>Päivämäärä:</b> 17.09.2022<br><b>Puh. alkamisaika:</b> 02:01:00<br><b>Asiakkaan luona:</b> 03:42:00<br><b>Asemalla/päättynyt:</b> 03:58:00<br><b>Käynnin kesto:</b> 16.0 min<br><b>Vasteaika:</b> 101.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Hatti", "<b>Päivämäärä:</b> 17.09.2022<br><b>Puh. alkamisaika:</b> 03:42:00<br><b>Asiakkaan luona:</b> 04:35:00<br><b>Asemalla/päättynyt:</b> 05:36:00<br><b>Käynnin kesto:</b> 61.0 min<br><b>Vasteaika:</b> 53.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Nelmi", "<b>Päivämäärä:</b> 17.09.2022<br><b>Puh. alkamisaika:</b> 14:54:00<br><b>Asiakkaan luona:</b> 15:14:00<br><b>Asemalla/päättynyt:</b> 16:11:00<br><b>Käynnin kesto:</b> 57.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 00:06:00<br><b>Asiakkaan luona:</b> 01:02:00<br><b>Asemalla/päättynyt:</b> 01:53:00<br><b>Käynnin kesto:</b> 51.0 min<br><b>Vasteaika:</b> 56.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Nikku", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 03:08:00<br><b>Asiakkaan luona:</b> 03:50:00<br><b>Asemalla/päättynyt:</b> 05:39:00<br><b>Käynnin kesto:</b> 109.0 min<br><b>Vasteaika:</b> 42.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Lalma", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 05:40:00<br><b>Asiakkaan luona:</b> 06:14:00<br><b>Asemalla/päättynyt:</b> 06:28:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 34.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Viuri", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 06:29:00<br><b>Asiakkaan luona:</b> 06:48:00<br><b>Asemalla/päättynyt:</b> 07:27:00<br><b>Käynnin kesto:</b> 39.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Näija", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 08:58:00<br><b>Asiakkaan luona:</b> 09:17:00<br><b>Asemalla/päättynyt:</b> 09:48:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ahula", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 09:51:00<br><b>Asiakkaan luona:</b> 10:04:00<br><b>Asemalla/päättynyt:</b> 10:29:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 13.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Reisa", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 17:09:00<br><b>Asiakkaan luona:</b> 17:28:00<br><b>Asemalla/päättynyt:</b> 18:05:00<br><b>Käynnin kesto:</b> 37.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Anija", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 17:55:00<br><b>Asiakkaan luona:</b> 18:18:00<br><b>Asemalla/päättynyt:</b> 19:22:00<br><b>Käynnin kesto:</b> 64.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Surja", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 19:31:00<br><b>Asiakkaan luona:</b> 20:39:00<br><b>Asemalla/päättynyt:</b> 20:50:00<br><b>Käynnin kesto:</b> 11.0 min<br><b>Vasteaika:</b> 68.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Niuko", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 21:53:00<br><b>Asiakkaan luona:</b> 22:30:00<br><b>Asemalla/päättynyt:</b> 23:09:00<br><b>Käynnin kesto:</b> 39.0 min<br><b>Vasteaika:</b> 37.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Thisa", "<b>Päivämäärä:</b> 18.09.2022<br><b>Puh. alkamisaika:</b> 23:10:00<br><b>Asiakkaan luona:</b> 23:34:00<br><b>Asemalla/päättynyt:</b> 23:59:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> petta", "<b>Päivämäärä:</b> 19.09.2022<br><b>Puh. alkamisaika:</b> 06:56:00<br><b>Asiakkaan luona:</b> 07:18:00<br><b>Asemalla/päättynyt:</b> 08:03:00<br><b>Käynnin kesto:</b> 45.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Kella", "<b>Päivämäärä:</b> 19.09.2022<br><b>Puh. alkamisaika:</b> 12:56:00<br><b>Asiakkaan luona:</b> 13:29:00<br><b>Asemalla/päättynyt:</b> 13:51:00<br><b>Käynnin kesto:</b> 22.0 min<br><b>Vasteaika:</b> 33.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Hunto", "<b>Päivämäärä:</b> 19.09.2022<br><b>Puh. alkamisaika:</b> 13:58:00<br><b>Asiakkaan luona:</b> 14:20:00<br><b>Asemalla/päättynyt:</b> 14:36:00<br><b>Käynnin kesto:</b> 16.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Muila", "<b>Päivämäärä:</b> 19.09.2022<br><b>Puh. alkamisaika:</b> 15:02:00<br><b>Asiakkaan luona:</b> 15:38:00<br><b>Asemalla/päättynyt:</b> 16:26:00<br><b>Käynnin kesto:</b> 48.0 min<br><b>Vasteaika:</b> 36.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 19.09.2022<br><b>Puh. alkamisaika:</b> 18:15:00<br><b>Asiakkaan luona:</b> 18:38:00<br><b>Asemalla/päättynyt:</b> 19:27:00<br><b>Käynnin kesto:</b> 49.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Vauko", "<b>Päivämäärä:</b> 19.09.2022<br><b>Puh. alkamisaika:</b> 23:08:00<br><b>Asiakkaan luona:</b> 23:35:00<br><b>Asemalla/päättynyt:</b> 00:15:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Petti", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 01:09:00<br><b>Asiakkaan luona:</b> 01:34:00<br><b>Asemalla/päättynyt:</b> 02:08:00<br><b>Käynnin kesto:</b> 34.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Katta", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 06:04:00<br><b>Asiakkaan luona:</b> 06:33:00<br><b>Asemalla/päättynyt:</b> 06:50:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 29.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Kilmo", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 06:16:00<br><b>Asiakkaan luona:</b> 07:02:00<br><b>Asemalla/päättynyt:</b> 07:27:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 46.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Leami", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 07:44:00<br><b>Asiakkaan luona:</b> 08:32:00<br><b>Asemalla/päättynyt:</b> 09:10:00<br><b>Käynnin kesto:</b> 38.0 min<br><b>Vasteaika:</b> 48.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Löeli", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 08:49:00<br><b>Asiakkaan luona:</b> 09:36:00<br><b>Asemalla/päättynyt:</b> 09:55:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 47.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Vauko", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 09:14:00<br><b>Asiakkaan luona:</b> 10:16:00<br><b>Asemalla/päättynyt:</b> 10:34:00<br><b>Käynnin kesto:</b> 18.0 min<br><b>Vasteaika:</b> 62.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Suija", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 09:51:00<br><b>Asiakkaan luona:</b> 11:04:00<br><b>Asemalla/päättynyt:</b> 11:28:00<br><b>Käynnin kesto:</b> 24.0 min<br><b>Vasteaika:</b> 73.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Thisa", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 10:54:00<br><b>Asiakkaan luona:</b> 11:50:00<br><b>Asemalla/päättynyt:</b> 12:26:00<br><b>Käynnin kesto:</b> 36.0 min<br><b>Vasteaika:</b> 56.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Katta", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 11:58:00<br><b>Asiakkaan luona:</b> 13:09:00<br><b>Asemalla/päättynyt:</b> 14:09:00<br><b>Käynnin kesto:</b> 60.0 min<br><b>Vasteaika:</b> 71.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Söijo", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 12:51:00<br><b>Asiakkaan luona:</b> 14:19:00<br><b>Asemalla/päättynyt:</b> 14:45:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 88.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Nirja", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 14:46:00<br><b>Asiakkaan luona:</b> 15:16:00<br><b>Asemalla/päättynyt:</b> 15:58:00<br><b>Käynnin kesto:</b> 42.0 min<br><b>Vasteaika:</b> 30.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Haijo", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 21:11:00<br><b>Asiakkaan luona:</b> 21:35:00<br><b>Asemalla/päättynyt:</b> 22:28:00<br><b>Käynnin kesto:</b> 53.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> AhAnu", "<b>Päivämäärä:</b> 20.09.2022<br><b>Puh. alkamisaika:</b> 22:28:00<br><b>Asiakkaan luona:</b> 22:50:00<br><b>Asemalla/päättynyt:</b> 23:30:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Petti", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 03:33:00<br><b>Asiakkaan luona:</b> 04:40:00<br><b>Asemalla/päättynyt:</b> 05:15:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 67.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 03:36:00<br><b>Asiakkaan luona:</b> 03:55:00<br><b>Asemalla/päättynyt:</b> 04:20:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Letva", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 05:37:00<br><b>Asiakkaan luona:</b> 05:50:00<br><b>Asemalla/päättynyt:</b> 06:20:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 13.0 min<br><b>Käynnin syy:</b> syy epäselvä<br><b>Asiakas:</b> Bllma", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 05:47:00<br><b>Asiakkaan luona:</b> 06:40:00<br><b>Asemalla/päättynyt:</b> 07:15:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 53.0 min<br><b>Käynnin syy:</b> kuivitus<br><b>Asiakas:</b> satta", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 09:35:00<br><b>Asiakkaan luona:</b> 10:17:00<br><b>Asemalla/päättynyt:</b> 10:39:00<br><b>Käynnin kesto:</b> 22.0 min<br><b>Vasteaika:</b> 42.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Varmo", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 10:01:00<br><b>Asiakkaan luona:</b> 10:46:00<br><b>Asemalla/päättynyt:</b> 15:45:00<br><b>Käynnin kesto:</b> 299.0 min<br><b>Vasteaika:</b> 45.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Jukko", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 10:40:00<br><b>Asiakkaan luona:</b> 10:54:00<br><b>Asemalla/päättynyt:</b> 13:43:00<br><b>Käynnin kesto:</b> 169.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Katta", "<b>Päivämäärä:</b> 21.09.2022<br><b>Puh. alkamisaika:</b> 21:51:00<br><b>Asiakkaan luona:</b> 22:40:00<br><b>Asemalla/päättynyt:</b> 23:15:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 49.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Lyrja", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 00:33:00<br><b>Asiakkaan luona:</b> 00:45:00<br><b>Asemalla/päättynyt:</b> 01:10:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 12.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Viisa", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 09:24:00<br><b>Asiakkaan luona:</b> 09:44:00<br><b>Asemalla/päättynyt:</b> 09:54:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Overi", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 09:44:00<br><b>Asiakkaan luona:</b> 10:23:00<br><b>Asemalla/päättynyt:</b> 10:27:00<br><b>Käynnin kesto:</b> 4.0 min<br><b>Vasteaika:</b> 39.0 min<br><b>Käynnin syy:</b> Ovihälytin<br><b>Asiakas:</b> Okija", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 10:01:00<br><b>Asiakkaan luona:</b> 10:46:00<br><b>Asemalla/päättynyt:</b> 10:55:00<br><b>Käynnin kesto:</b> 9.0 min<br><b>Vasteaika:</b> 45.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ahlmo", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 13:18:00<br><b>Asiakkaan luona:</b> 13:35:00<br><b>Asemalla/päättynyt:</b> 14:03:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Mändr", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 14:03:00<br><b>Asiakkaan luona:</b> 14:30:00<br><b>Asemalla/päättynyt:</b> 14:53:00<br><b>Käynnin kesto:</b> 23.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Heisa", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 17:44:00<br><b>Asiakkaan luona:</b> 18:04:00<br><b>Asemalla/päättynyt:</b> 18:34:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Herlo", "<b>Päivämäärä:</b> 22.09.2022<br><b>Puh. alkamisaika:</b> 20:17:00<br><b>Asiakkaan luona:</b> 20:57:00<br><b>Asemalla/päättynyt:</b> 22:57:00<br><b>Käynnin kesto:</b> 120.0 min<br><b>Vasteaika:</b> 40.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kasse", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 00:14:00<br><b>Asiakkaan luona:</b> 00:35:00<br><b>Asemalla/päättynyt:</b> 01:38:00<br><b>Käynnin kesto:</b> 63.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Heino", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 01:39:00<br><b>Asiakkaan luona:</b> 02:07:00<br><b>Asemalla/päättynyt:</b> 03:08:00<br><b>Käynnin kesto:</b> 61.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Laena", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 03:09:00<br><b>Asiakkaan luona:</b> 03:51:00<br><b>Asemalla/päättynyt:</b> 04:16:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 42.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lyrja", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 04:17:00<br><b>Asiakkaan luona:</b> 04:34:00<br><b>Asemalla/päättynyt:</b> 04:46:00<br><b>Käynnin kesto:</b> 12.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Lönja", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 04:47:00<br><b>Asiakkaan luona:</b> 05:33:00<br><b>Asemalla/päättynyt:</b> 06:26:00<br><b>Käynnin kesto:</b> 53.0 min<br><b>Vasteaika:</b> 46.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 10:07:00<br><b>Asiakkaan luona:</b> 10:27:00<br><b>Asemalla/päättynyt:</b> 11:09:00<br><b>Käynnin kesto:</b> 42.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Asentohoito<br><b>Asiakas:</b> Purja", "<b>Päivämäärä:</b> 23.09.2022<br><b>Puh. alkamisaika:</b> 12:30:00<br><b>Asiakkaan luona:</b> 12:47:00<br><b>Asemalla/päättynyt:</b> 13:13:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Nostoapu<br><b>Asiakas:</b> Sakka", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 00:42:00<br><b>Asiakkaan luona:</b> 01:05:00<br><b>Asemalla/päättynyt:</b> 01:30:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Varmo", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 01:38:00<br><b>Asiakkaan luona:</b> 02:00:00<br><b>Asemalla/päättynyt:</b> 02:26:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Nyena", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 04:20:00<br><b>Asiakkaan luona:</b> 04:55:00<br><b>Asemalla/päättynyt:</b> 05:20:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 35.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Hjijo", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 04:24:00<br><b>Asiakkaan luona:</b> 04:45:00<br><b>Asemalla/päättynyt:</b> 04:49:00<br><b>Käynnin kesto:</b> 4.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> oven avaus<br><b>Asiakas:</b> Lelli", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 05:50:00<br><b>Asiakkaan luona:</b> 06:14:00<br><b>Asemalla/päättynyt:</b> 07:06:00<br><b>Käynnin kesto:</b> 52.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Lalma", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 06:30:00<br><b>Asiakkaan luona:</b> 07:15:00<br><b>Asemalla/päättynyt:</b> 07:44:00<br><b>Käynnin kesto:</b> 29.0 min<br><b>Vasteaika:</b> 45.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Viija", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 07:11:00<br><b>Asiakkaan luona:</b> 07:51:00<br><b>Asemalla/päättynyt:</b> 08:30:00<br><b>Käynnin kesto:</b> 39.0 min<br><b>Vasteaika:</b> 40.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Siavi", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 13:21:00<br><b>Asiakkaan luona:</b> 13:39:00<br><b>Asemalla/päättynyt:</b> 14:05:00<br><b>Käynnin kesto:</b> 26.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Heisa", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 14:31:00<br><b>Asiakkaan luona:</b> 14:49:00<br><b>Asemalla/päättynyt:</b> 15:42:00<br><b>Käynnin kesto:</b> 53.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Siuri", "<b>Päivämäärä:</b> 24.09.2022<br><b>Puh. alkamisaika:</b> 15:43:00<br><b>Asiakkaan luona:</b> 16:03:00<br><b>Asemalla/päättynyt:</b> 16:24:00<br><b>Käynnin kesto:</b> 21.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Puara", "<b>Päivämäärä:</b> 25.09.2022<br><b>Puh. alkamisaika:</b> 02:22:00<br><b>Asiakkaan luona:</b> 02:43:00<br><b>Asemalla/päättynyt:</b> 03:20:00<br><b>Käynnin kesto:</b> 37.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 25.09.2022<br><b>Puh. alkamisaika:</b> 03:29:00<br><b>Asiakkaan luona:</b> 03:50:00<br><b>Asemalla/päättynyt:</b> 04:15:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Klrja", "<b>Päivämäärä:</b> 25.09.2022<br><b>Puh. alkamisaika:</b> 16:21:00<br><b>Asiakkaan luona:</b> 17:15:00<br><b>Asemalla/päättynyt:</b> 17:46:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 54.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lyrja", "<b>Päivämäärä:</b> 25.09.2022<br><b>Puh. alkamisaika:</b> 22:28:00<br><b>Asiakkaan luona:</b> 22:50:00<br><b>Asemalla/päättynyt:</b> 23:20:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lyrja", "<b>Päivämäärä:</b> 25.09.2022<br><b>Puh. alkamisaika:</b> 23:40:00<br><b>Asiakkaan luona:</b> 23:55:00<br><b>Asemalla/päättynyt:</b> 00:20:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Läkko", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 00:17:00<br><b>Asiakkaan luona:</b> 00:35:00<br><b>Asemalla/päättynyt:</b> 01:10:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lyrja", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 02:45:00<br><b>Asiakkaan luona:</b> 03:00:00<br><b>Asemalla/päättynyt:</b> 03:25:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Klrja", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 03:30:00<br><b>Asiakkaan luona:</b> 03:35:00<br><b>Asemalla/päättynyt:</b> 03:55:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 5.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Lyrja", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 03:55:00<br><b>Asiakkaan luona:</b> 04:10:00<br><b>Asemalla/päättynyt:</b> 04:35:00<br><b>Käynnin kesto:</b> 25.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> HAijo", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 04:41:00<br><b>Asiakkaan luona:</b> 04:55:00<br><b>Asemalla/päättynyt:</b> 05:25:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Happo", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 06:30:00<br><b>Asiakkaan luona:</b> 06:55:00<br><b>Asemalla/päättynyt:</b> 07:50:00<br><b>Käynnin kesto:</b> 55.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Höili", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 09:12:00<br><b>Asiakkaan luona:</b> 09:40:00<br><b>Asemalla/päättynyt:</b> 09:53:00<br><b>Käynnin kesto:</b> 13.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Kakko", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 09:40:00<br><b>Asiakkaan luona:</b> 10:02:00<br><b>Asemalla/päättynyt:</b> 10:24:00<br><b>Käynnin kesto:</b> 22.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Herlo", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 11:25:00<br><b>Asiakkaan luona:</b> 11:48:00<br><b>Asemalla/päättynyt:</b> 12:58:00<br><b>Käynnin kesto:</b> 70.0 min<br><b>Vasteaika:</b> 23.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Wlttu", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 13:04:00<br><b>Asiakkaan luona:</b> 13:30:00<br><b>Asemalla/päättynyt:</b> 13:49:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 26.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Kästo", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 13:49:00<br><b>Asiakkaan luona:</b> 14:13:00<br><b>Asemalla/päättynyt:</b> 14:20:00<br><b>Käynnin kesto:</b> 7.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Kaina", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 13:58:00<br><b>Asiakkaan luona:</b> 14:53:00<br><b>Asemalla/päättynyt:</b> 15:25:00<br><b>Käynnin kesto:</b> 32.0 min<br><b>Vasteaika:</b> 55.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Tuija", "<b>Päivämäärä:</b> 26.09.2022<br><b>Puh. alkamisaika:</b> 22:13:00<br><b>Asiakkaan luona:</b> 22:30:00<br><b>Asemalla/päättynyt:</b> 23:00:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Hoari", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 01:05:00<br><b>Asiakkaan luona:</b> 01:25:00<br><b>Asemalla/päättynyt:</b> 01:40:00<br><b>Käynnin kesto:</b> 15.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> SaEva", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 01:13:00<br><b>Asiakkaan luona:</b> 02:00:00<br><b>Asemalla/päättynyt:</b> 02:10:00<br><b>Käynnin kesto:</b> 10.0 min<br><b>Vasteaika:</b> 47.0 min<br><b>Käynnin syy:</b> Muu avuntarve<br><b>Asiakas:</b> Niuko", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 05:30:00<br><b>Asiakkaan luona:</b> 05:50:00<br><b>Asemalla/päättynyt:</b> 06:10:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Petta", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 05:31:00<br><b>Asiakkaan luona:</b> 06:10:00<br><b>Asemalla/päättynyt:</b> 06:25:00<br><b>Käynnin kesto:</b> 15.0 min<br><b>Vasteaika:</b> 39.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Souli", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 07:45:00<br><b>Asiakkaan luona:</b> 08:30:00<br><b>Asemalla/päättynyt:</b> 08:49:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 45.0 min<br><b>Käynnin syy:</b> liikkumisapu<br><b>Asiakas:</b> Klrja", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 13:03:00<br><b>Asiakkaan luona:</b> 13:34:00<br><b>Asemalla/päättynyt:</b> 14:05:00<br><b>Käynnin kesto:</b> 31.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Jeuri", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 13:41:00<br><b>Asiakkaan luona:</b> 14:19:00<br><b>Asemalla/päättynyt:</b> 14:41:00<br><b>Käynnin kesto:</b> 22.0 min<br><b>Vasteaika:</b> 38.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Esger", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 17:06:00<br><b>Asiakkaan luona:</b> 17:17:00<br><b>Asemalla/päättynyt:</b> 17:21:00<br><b>Käynnin kesto:</b> 4.0 min<br><b>Vasteaika:</b> 11.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Liiri", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 22:39:00<br><b>Asiakkaan luona:</b> 23:04:00<br><b>Asemalla/päättynyt:</b> 23:27:00<br><b>Käynnin kesto:</b> 23.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Summo", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 23:52:00<br><b>Asiakkaan luona:</b> 1900-01-01 00:16:00<br><b>Asemalla/päättynyt:</b> 00:35:00<br><b>Käynnin kesto:</b> 19.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Vaami", "<b>Päivämäärä:</b> 27.09.2022<br><b>Puh. alkamisaika:</b> 23:57:00<br><b>Asiakkaan luona:</b> 1900-01-01 01:03:00<br><b>Asemalla/päättynyt:</b> 01:23:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 66.0 min<br><b>Käynnin syy:</b> kaatuminen<br><b>Asiakas:</b> Pittu", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 01:13:00<br><b>Asiakkaan luona:</b> 01:47:00<br><b>Asemalla/päättynyt:</b> 02:15:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 34.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Jaisu", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 03:08:00<br><b>Asiakkaan luona:</b> 03:35:00<br><b>Asemalla/päättynyt:</b> 03:51:00<br><b>Käynnin kesto:</b> 16.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Leisa", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 05:29:00<br><b>Asiakkaan luona:</b> 06:01:00<br><b>Asemalla/päättynyt:</b> 06:49:00<br><b>Käynnin kesto:</b> 48.0 min<br><b>Vasteaika:</b> 32.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Siuri", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 07:02:00<br><b>Asiakkaan luona:</b> 08:25:00<br><b>Asemalla/päättynyt:</b> 09:53:00<br><b>Käynnin kesto:</b> 88.0 min<br><b>Vasteaika:</b> 83.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Leisa", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 10:41:00<br><b>Asiakkaan luona:</b> 11:05:00<br><b>Asemalla/päättynyt:</b> 11:35:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Ritva", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 14:14:00<br><b>Asiakkaan luona:</b> 14:32:00<br><b>Asemalla/päättynyt:</b> 15:00:00<br><b>Käynnin kesto:</b> 28.0 min<br><b>Vasteaika:</b> 18.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminen<br><b>Asiakas:</b> Össti", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 15:47:00<br><b>Asiakkaan luona:</b> 16:11:00<br><b>Asemalla/päättynyt:</b> 16:25:00<br><b>Käynnin kesto:</b> 14.0 min<br><b>Vasteaika:</b> 24.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Lönja", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 17:19:00<br><b>Asiakkaan luona:</b> 18:36:00<br><b>Asemalla/päättynyt:</b> 19:30:00<br><b>Käynnin kesto:</b> 54.0 min<br><b>Vasteaika:</b> 77.0 min<br><b>Käynnin syy:</b> Kuivitus<br><b>Asiakas:</b> Satta", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 17:39:00<br><b>Asiakkaan luona:</b> 17:52:00<br><b>Asemalla/päättynyt:</b> 18:25:00<br><b>Käynnin kesto:</b> 33.0 min<br><b>Vasteaika:</b> 13.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Kuino", "<b>Päivämäärä:</b> 28.09.2022<br><b>Puh. alkamisaika:</b> 21:42:00<br><b>Asiakkaan luona:</b> 22:17:00<br><b>Asemalla/päättynyt:</b> 23:06:00<br><b>Käynnin kesto:</b> 49.0 min<br><b>Vasteaika:</b> 35.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Heeli", "<b>Päivämäärä:</b> 29.09.2022<br><b>Puh. alkamisaika:</b> 05:19:00<br><b>Asiakkaan luona:</b> 05:44:00<br><b>Asemalla/päättynyt:</b> 06:07:00<br><b>Käynnin kesto:</b> 23.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Haija", "<b>Päivämäärä:</b> 29.09.2022<br><b>Puh. alkamisaika:</b> 13:25:00<br><b>Asiakkaan luona:</b> 13:50:00<br><b>Asemalla/päättynyt:</b> 14:10:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 25.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminen<br><b>Asiakas:</b> Haika", "<b>Päivämäärä:</b> 29.09.2022<br><b>Puh. alkamisaika:</b> 14:02:00<br><b>Asiakkaan luona:</b> 14:29:00<br><b>Asemalla/päättynyt:</b> 14:52:00<br><b>Käynnin kesto:</b> 23.0 min<br><b>Vasteaika:</b> 27.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Kosto", "<b>Päivämäärä:</b> 29.09.2022<br><b>Puh. alkamisaika:</b> 14:51:00<br><b>Asiakkaan luona:</b> 15:12:00<br><b>Asemalla/päättynyt:</b> 16:02:00<br><b>Käynnin kesto:</b> 50.0 min<br><b>Vasteaika:</b> 21.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Summo", "<b>Päivämäärä:</b> 29.09.2022<br><b>Puh. alkamisaika:</b> 21:33:00<br><b>Asiakkaan luona:</b> 21:50:00<br><b>Asemalla/päättynyt:</b> 22:35:00<br><b>Käynnin kesto:</b> 45.0 min<br><b>Vasteaika:</b> 17.0 min<br><b>Käynnin syy:</b> Liikkumisapu<br><b>Asiakas:</b> Petti", "<b>Päivämäärä:</b> 29.09.2022<br><b>Puh. alkamisaika:</b> 23:43:00<br><b>Asiakkaan luona:</b> 1900-01-01 00:05:00<br><b>Asemalla/päättynyt:</b> 00:25:00<br><b>Käynnin kesto:</b> 20.0 min<br><b>Vasteaika:</b> 22.0 min<br><b>Käynnin syy:</b> Ei puheyhteyttä<br><b>Asiakas:</b> Ilery", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 05:06:00<br><b>Asiakkaan luona:</b> 05:20:00<br><b>Asemalla/päättynyt:</b> 06:45:00<br><b>Käynnin kesto:</b> 85.0 min<br><b>Vasteaika:</b> 14.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminen<br><b>Asiakas:</b> Lelli", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 09:55:00<br><b>Asiakkaan luona:</b> 10:15:00<br><b>Asemalla/päättynyt:</b> 10:32:00<br><b>Käynnin kesto:</b> 17.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Maija", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 11:40:00<br><b>Asiakkaan luona:</b> 12:00:00<br><b>Asemalla/päättynyt:</b> 12:40:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 20.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Bllma", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 13:17:00<br><b>Asiakkaan luona:</b> 13:45:00<br><b>Asemalla/päättynyt:</b> 14:15:00<br><b>Käynnin kesto:</b> 30.0 min<br><b>Vasteaika:</b> 28.0 min<br><b>Käynnin syy:</b> Syy epäselvä<br><b>Asiakas:</b> Ajena", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 15:11:00<br><b>Asiakkaan luona:</b> 15:30:00<br><b>Asemalla/päättynyt:</b> 16:10:00<br><b>Käynnin kesto:</b> 40.0 min<br><b>Vasteaika:</b> 19.0 min<br><b>Käynnin syy:</b> Terveydentilan tarkistaminenn<br><b>Asiakas:</b> Maija", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 19:05:00<br><b>Asiakkaan luona:</b> 19:20:00<br><b>Asemalla/päättynyt:</b> 21:30:00<br><b>Käynnin kesto:</b> 130.0 min<br><b>Vasteaika:</b> 15.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Rorja", "<b>Päivämäärä:</b> 30.09.2022<br><b>Puh. alkamisaika:</b> 21:29:00<br><b>Asiakkaan luona:</b> 22:00:00<br><b>Asemalla/päättynyt:</b> 22:35:00<br><b>Käynnin kesto:</b> 35.0 min<br><b>Vasteaika:</b> 31.0 min<br><b>Käynnin syy:</b> Kaatuminen<br><b>Asiakas:</b> Vätta"], "marker": {"color": ["#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#e74c3c", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#e74c3c", "#e74c3c", "#e74c3c", "#e74c3c", "#e74c3c", "#e74c3c", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#e74c3c", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db", "#3498db"], "line": {"color": "#2c3e50", "width": 0.5}}, "showlegend": false, "type": "bar", "x": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288], "y": [31.0, 21.0, 13.0, 36.0, 39.0, 95.0, 50.0, 10.0, 24.0, 16.0, 24.0, 28.0, 23.0, 22.0, 22.0, 16.0, 34.0, 60.0, 79.0, 11.0, 23.0, 35.0, 63.0, 33.0, 63.0, 76.0, 66.0, 22.0, 12.0, 22.0, 12.0, 19.0, 41.0, 14.0, 18.0, 15.0, 31.0, 60.0, 64.0, 16.0, 30.0, 21.0, 28.0, 18.0, 22.0, 21.0, 22.0, 22.0, 47.0, 73.0, 59.0, 14.0, 23.0, 37.0, 12.0, 25.0, 18.0, 15.0, 19.0, 34.0, 35.0, 27.0, 28.0, 20.0, 19.0, 21.0, 18.0, 22.0, 20.0, 31.0, 26.0, 22.0, 19.0, 50.0, 25.0, 70.0, 130.0, 34.0, 26.0, 35.0, 35.0, 30.0, 66.0, 60.0, 30.0, 15.0, 18.0, 19.0, 28.0, 28.0, 36.0, 16.0, 21.0, 48.0, 27.0, 77.0, 78.0, 25.0, 17.0, 23.0, 29.0, 31.0, 14.0, 31.0, 15.0, 31.0, 25.0, 18.0, 25.0, 17.0, 17.0, 21.0, 16.0, 10.0, 22.0, 18.0, 41.0, 50.0, 53.0, 77.0, 84.0, 25.0, 27.0, 14.0, 16.0, 18.0, 21.0, 7.0, 15.0, 36.0, 58.0, 54.0, 67.0, 29.0, 31.0, 26.0, 27.0, 15.0, 31.0, 19.0, 49.0, 10.0, 17.0, 58.0, 15.0, 63.0, 57.0, 27.0, 36.0, 107.0, 36.0, 32.0, 18.0, 90.0, 26.0, 55.0, 38.0, 40.0, 22.0, 31.0, 18.0, 30.0, 27.0, 14.0, 19.0, 17.0, 52.0, 31.0, 28.0, 33.0, 113.0, 101.0, 53.0, 20.0, 56.0, 42.0, 34.0, 19.0, 19.0, 13.0, 19.0, 23.0, 68.0, 37.0, 24.0, 22.0, 33.0, 22.0, 36.0, 23.0, 27.0, 25.0, 29.0, 46.0, 48.0, 47.0, 62.0, 73.0, 56.0, 71.0, 88.0, 30.0, 24.0, 22.0, 67.0, 19.0, 13.0, 53.0, 42.0, 45.0, 14.0, 49.0, 12.0, 20.0, 39.0, 45.0, 17.0, 27.0, 20.0, 40.0, 21.0, 28.0, 42.0, 17.0, 46.0, 20.0, 17.0, 23.0, 22.0, 35.0, 21.0, 24.0, 45.0, 40.0, 18.0, 18.0, 20.0, 21.0, 21.0, 54.0, 22.0, 15.0, 18.0, 15.0, 5.0, 15.0, 14.0, 25.0, 28.0, 22.0, 23.0, 26.0, 24.0, 55.0, 17.0, 20.0, 47.0, 20.0, 39.0, 45.0, 31.0, 38.0, 11.0, 25.0, 24.0, 66.0, 34.0, 27.0, 32.0, 83.0, 24.0, 18.0, 24.0, 77.0, 13.0, 35.0, 25.0, 25.0, 27.0, 21.0, 17.0, 22.0, 14.0, 20.0, 20.0, 28.0, 19.0, 15.0, 31.0]}, {"marker": {"color": "#3498db"}, "name": "Vasteaika < 45 min", "showlegend": true, "type": "bar", "x": [null], "y": [null]}, {"marker": {"color": "#e74c3c"}, "name": "Vasteaika ≥ 45 min", "showlegend": true, "type": "bar", "x": [null], "y": [null]}];
+    var layout = {"annotations": [{"font": {"color": "#e74c3c", "size": 11}, "showarrow": false, "text": "45 min raja", "x": 1, "xanchor": "right", "xref": "x domain", "y": 45, "yanchor": "bottom", "yref": "y"}], "bargap": 0.05, "font": {"color": "#2c3e50", "family": "Arial"}, "height": 600, "legend": {"bgcolor": "rgba(255,255,255,0.9)", "bordercolor": "#2c3e50", "borderwidth": 1, "orientation": "h", "x": 0.5, "xanchor": "center", "y": 1.02, "yanchor": "bottom"}, "margin": {"b": 100, "l": 80, "r": 40, "t": 100}, "paper_bgcolor": "white", "plot_bgcolor": "#f8f9fa", "shapes": [{"line": {"color": "#e74c3c", "dash": "dash", "width": 2}, "type": "line", "x0": 0, "x1": 1, "xref": "x domain", "y0": 45, "y1": 45, "yref": "y"}], "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 16}, "text": "Turvapalvelukäyntien vasteajat päivämäärittäin<br><span style=\"font-size: 12px; color: #5d6d7e;\">Jokainen pylväs = yksi käynti</span>", "x": 0.5, "xanchor": "center"}, "xaxis": {"tickangle": 0, "tickfont": {"color": "#2c3e50", "size": 9}, "ticktext": ["01.09.<br>to", "02.09.<br>pe", "03.09.<br>la", "04.09.<br>su", "05.09.<br>ma", "06.09.<br>ti", "07.09.<br>ke", "08.09.<br>to", "09.09.<br>pe", "10.09.<br>la", "11.09.<br>su", "12.09.<br>ma", "13.09.<br>ti", "14.09.<br>ke", "15.09.<br>to", "16.09.<br>pe", "17.09.<br>la", "18.09.<br>su", "19.09.<br>ma", "20.09.<br>ti", "21.09.<br>ke", "22.09.<br>to", "23.09.<br>pe", "24.09.<br>la", "25.09.<br>su", "26.09.<br>ma", "27.09.<br>ti", "28.09.<br>ke", "29.09.<br>to", "30.09.<br>pe"], "tickvals": [0, 8, 15, 28, 34, 41, 55, 66, 75, 85, 102, 111, 124, 141, 151, 165, 169, 174, 185, 191, 204, 212, 220, 227, 237, 242, 255, 266, 276, 282], "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Päivämäärä"}}, "yaxis": {"gridcolor": "#bdc3c7", "gridwidth": 1, "tickfont": {"color": "#2c3e50", "size": 11}, "title": {"font": {"color": "#2c3e50", "family": "Arial", "size": 13}, "text": "Vasteaika (min)"}}, "autosize": true};
+    var config = {responsive: true, displayModeBar: true, displaylogo: false};
+    Plotly.newPlot('chart_7', traces, layout, config);
+})();
+</script>
+
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h3>Huomioita taulukosta</h3>
+<p>Yllä olevasta taulukosta voin esimerkiksi havaita, että 3.9. päiväsaikaan, 12.9. lounasaikaan ja erityisesti 20.9. useammat turvapalvelukäynnit ovat ylittäneet 45 minuutin rajan. Mitä enemmän punaisia pylväitä on vierekkäin tai lähellä toisiaan, sitä useampi samoihin aikoihin tehty turvapalvelukäynti on ylittänyt 45 minuutin rajan. Tarkemmasta datasta voisi olla mielenkiintoista tarkastella ilmiön mahdollisia syitä. Mikä on ollut resurssien tilanne noina ajankohtina? Missä asiakkaat ovat sijainneet?</p>
+<h3>Tilastollinen merkitsevyys</h3>
+<p>Lopuksi tehdään lyhyt testi sille, onko vasteaikojen pituudella tilastollisesti merkitsevää eroa vuorokaudenajan tai viikonpäivän osalta.</p>
+<p>Koska todelisuudessa vasteaikojen pituuteen vaikuttanee merkittävästi sellaisia muuttujia, jota aineistossa ei ole, ja koska aineisto on kooltaan pieni, tarkastelu on luonteeltaan harjoitus.</p>
+<p>Testin perusteella</p>
+<ul>
+<li>viikonpäivällä ei tässä aineistossa havaittu tilastollista merkitsevyyttä vasteajan suhteen. H-testin perusteella p = 0.1126.</li>
+<li>ns H-testin avulla vertaillaan aiemmin segmentoitujen vuorokaudenaikojen (Aamu 06-12, Päivä 12-18, Ilta 18-00, Yö 00-06) perusteella sitä, eroavatko vasteajat eri vuorokaudenaikoina. Testin <strong>p-arvo: 0.0228</strong> kun tilastollisen merkitsevyyden rajana pidetään p<0.05. Tämän perusteella voidaan havaita, että <strong><em>tässä aineistossa</em> vuorokaudenajalla on tilastollista merkitsevyyttä vasteajan suhteen.</strong></li>
+</ul>
+<h4>Testitulos</h4>
+    </div>
+</div>
+
+
+<div class="jp-Cell jp-RawCell">
+    <pre>TESTI: Vasteajat vuorokaudenajan mukaan (H-testi)
+
+Havaintoja yhteensä: 289
+Kaikkien vasteaikojen keskiarvo: 32.6 min
+Kaikkien vasteaikojen mediaani: 25.0 min
+Kaikkien vasteaikojen keskihajonta: 20.1 min
+
+Havainnot vuorokaudenajoittain:
+  Aamu (06-12): turvapalvelukäyntien n=75, vasteaikojen ka=36.3 min
+  Iltapäivä (12-18): n=72, ka=34.5 min
+  Ilta (18-00): n=62, ka=30.1 min
+  Yö (00-06): n=80, ka=29.3 min
+
+  H-statistiikka: 9.550.
+  p-arvo: 0.0228  &gt; 0.05
+          ======</pre>
+</div>
+
+
+<div class="jp-Cell jp-MarkdownCell">
+    <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown">
+        <h3>Lopuksi</h3>
+<p>Tässä harjoituksessa käsittelin aineistoa <em>resurssinäkökulmasta</em>.</p>
+<p>Tällä tavalla tarkasteltuna voidaan esimerkiksi havaita tiettyjä päivämääriä (kuten 20.9.) jolloin turvapalvelukäyntien vasteajat ovat olleet varsin pitkiä, löytää havainto siitä että vuorokaudenajalla on merkitystä turvapalvelukäyntien vasteaikojen pituuksiin sekä havaita, että kaatumiset työllistävät turvapalveluista vastavaa henkilökuntaa sekä käyntimäärillä että käynteihin käytetyllä yhteisajalla mitattuna.</p>
+<p>Tämänkaltaisten huomoiden avulla hyvinvointialue voi esimerkiksi tehdä muutoksia työvuorojen ajoituksiin ja henkilömitoituksiin tai vaikkapa tehdä mahdollisuuksien mukaan toimenpiteitä - vaikkapa viestintäkampanjan - kaatumisten vähentämiseksi.</p>
+<p>Rinnalla on hyvä seurata asiakaslähtöistä tarkastelua. Sen perustella voidaan mm. tunnistaa asiakkaat tai asiakasryhmät, joiden palveluntarpeeseen voidaan kiinnittää huomiota.</p>
+<p>Laajemmalla datalla laajentuvat myös tarkastelun mahdollisuudet. Käytännössä rajat tarkastelulle asettaa käytössä olevan datan sisältö ja sen laatu.</p>
+    </div>
+</div>
+
+
+</main>
+</body>
+</html>
